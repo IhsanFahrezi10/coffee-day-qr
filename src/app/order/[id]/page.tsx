@@ -1,95 +1,82 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
-  ArrowLeft,
   CheckCircle2,
-  Coffee,
-  FileDown,
+  ChefHat,
+  UtensilsCrossed,
+  Clock,
+  ArrowLeft,
+  Receipt,
+  Sparkles,
+  Star,
+  Send,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Order } from '@/types';
-import OrderProgressBar from '@/components/order/OrderProgressBar';
-import { downloadReceiptPdf } from '@/lib/generateReceiptPdf';
-import BrandLogo from '@/components/ui/BrandLogo';
 
-function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M4 9h16" />
-      <path d="M12 9v10" />
-      <path d="M8 19h8" />
-      <path d="M5 13v6" />
-      <path d="M19 13v6" />
-    </svg>
-  );
-}
+const STEPS = [
+  { key: 'paid', label: 'Dibayar', icon: CheckCircle2 },
+  { key: 'cooking', label: 'Disiapkan', icon: ChefHat },
+  { key: 'ready', label: 'Diantar', icon: UtensilsCrossed },
+];
 
-function OrderTrackingSkeleton() {
-  return (
-    <main className="h-[100dvh] bg-[#F6F9EC] p-4 overflow-hidden">
-      <div className="max-w-lg mx-auto h-full flex flex-col gap-3.5">
-        <div className="h-12 bg-white rounded-2xl animate-pulse shrink-0" />
-        <div className="h-24 bg-white rounded-3xl animate-pulse shrink-0" />
-        <div className="flex-1 bg-white rounded-3xl animate-pulse" />
-        <div className="h-12 bg-white rounded-2xl animate-pulse shrink-0" />
-      </div>
-    </main>
-  );
-}
-
-function OrderTrackingContent() {
+export default function OrderStatusPage() {
   const params = useParams();
-  const router = useRouter();
   const orderId = params?.id as string;
 
   const [order, setOrder] = useState<Order | null>(null);
+  const [orderNote, setOrderNote] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
 
-  const formatPrice = (price: number) =>
-    new Intl.NumberFormat('id-ID').format(price);
+  const [rating, setRating] = useState<number>(5);
+  const [hoverRating, setHoverRating] = useState<number>(0);
+  const [feedbackText, setFeedbackText] = useState<string>('');
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState<boolean>(false);
 
   useEffect(() => {
     if (!orderId) return;
 
+    try {
+      const savedNote = localStorage.getItem(`order-note-${orderId}`);
+      if (savedNote) {
+        setOrderNote(savedNote);
+      }
+      const savedReview = localStorage.getItem(`order-review-${orderId}`);
+      if (savedReview) {
+        const parsed = JSON.parse(savedReview);
+        if (parsed?.rating) setRating(parsed.rating);
+        if (typeof parsed?.feedback === 'string') setFeedbackText(parsed.feedback);
+        setReviewSubmitted(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     async function fetchOrder() {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('orders')
         .select('*')
         .eq('id', orderId)
         .single();
 
-      if (!error && data) {
-        const fetched = data as Order;
-        if (!fetched.notes) {
-          try {
-            const localNote = localStorage.getItem(`order-note-${orderId}`);
-            if (localNote) fetched.notes = localNote;
-          } catch {
-            // ignore storage errors
-          }
+      if (data) {
+        setOrder(data);
+        if (data.notes) {
+          setOrderNote(data.notes);
         }
-        setOrder(fetched);
       }
       setLoading(false);
     }
-
     fetchOrder();
 
     const channel = supabase
-      .channel(`order-${orderId}`)
+      .channel(`order-status-${orderId}`)
       .on(
         'postgres_changes',
         {
@@ -99,10 +86,11 @@ function OrderTrackingContent() {
           filter: `id=eq.${orderId}`,
         },
         (payload) => {
-          setOrder((prev) => ({
-            ...(payload.new as Order),
-            notes: (payload.new as Order).notes ?? prev?.notes,
-          }));
+          const updated = payload.new as Order;
+          setOrder(updated);
+          if (updated.notes) {
+            setOrderNote(updated.notes);
+          }
         }
       )
       .subscribe();
@@ -112,166 +100,308 @@ function OrderTrackingContent() {
     };
   }, [orderId]);
 
-  const handleDownloadPdf = async (currentOrder: Order) => {
-    setDownloading(true);
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat('id-ID').format(price);
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (rating < 1) return;
+
+    setSubmittingReview(true);
+    const trimmedFeedback = feedbackText.trim();
+
     try {
-      await downloadReceiptPdf(currentOrder);
-    } finally {
-      setDownloading(false);
+      await supabase.from('menu_reviews').insert([
+        {
+          order_id: order?.id ?? null,
+          table_number: order?.table_number ?? null,
+          rating,
+          feedback: trimmedFeedback || null,
+        },
+      ]);
+    } catch {
+      // tetap simpan secara lokal jika tabel belum dibuat
     }
+
+    try {
+      localStorage.setItem(
+        `order-review-${orderId}`,
+        JSON.stringify({ rating, feedback: trimmedFeedback })
+      );
+    } catch {
+      // ignore storage errors
+    }
+
+    setReviewSubmitted(true);
+    setSubmittingReview(false);
   };
 
   if (loading) {
-    return <OrderTrackingSkeleton />;
-  }
-
-  if (!order) {
     return (
-      <main className="h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-6 text-center max-w-sm w-full">
-          <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
-          <button
-            onClick={() => router.push('/')}
-            className="mt-4 bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
-          >
-            Kembali ke Menu
-          </button>
-        </div>
+      <main className="min-h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-6">
+        <motion.div
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ repeat: Infinity, duration: 1.4 }}
+          className="flex items-center gap-2 text-[#3B3B1A] text-xs font-bold"
+        >
+          <Clock className="w-4 h-4 text-[#8A784E]" />
+          <span>Memuat pesanan...</span>
+        </motion.div>
       </main>
     );
   }
 
-  const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
+  if (!order) {
+    return (
+      <main className="min-h-[100dvh] bg-[#F6F9EC] flex flex-col items-center justify-center p-6 text-center">
+        <p className="font-bold text-[#3B3B1A] text-sm mb-3">
+          Pesanan tidak ditemukan
+        </p>
+        <Link
+          href="/"
+          className="bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl"
+        >
+          Kembali ke Menu
+        </Link>
+      </main>
+    );
+  }
+
+  const currentStepIndex = Math.max(
+    0,
+    STEPS.findIndex((s) => s.key === order.status)
+  );
+  const progressPercent = (currentStepIndex / (STEPS.length - 1)) * 100;
+  const activeStarValue = hoverRating || rating;
 
   return (
-    <main className="h-[100dvh] bg-[#F6F9EC] overflow-hidden flex flex-col">
-      <div className="max-w-lg w-full mx-auto h-full flex flex-col">
-        <div className="shrink-0 bg-[#F6F9EC] z-30">
-          <header className="px-4 py-3 flex items-center justify-between">
-            <motion.button
-              whileTap={{ scale: 0.94 }}
-              onClick={() => router.push(`/?meja=${order.table_number}`)}
-              className="flex items-center gap-2 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-              <BrandLogo className="w-6 h-6 object-contain" />
-              <span>Coffee Day.</span>
-            </motion.button>
-
-            <div
-              title={`Nomor Meja ${order.table_number}`}
-              className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
-            >
-              <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
-              <span className="text-xs font-extrabold tabular-nums">
-                {order.table_number}
-              </span>
-            </div>
-          </header>
-
-          <div className="px-4 pb-3">
-            <OrderProgressBar status={order.status} />
-          </div>
-        </div>
-
-        <div className="flex-1 min-h-0 px-4 flex flex-col">
-          <motion.section
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
-            className="flex-1 min-h-0 bg-white rounded-3xl p-5 shadow-2xs flex flex-col"
+    <main className="min-h-[100dvh] bg-[#F6F9EC] pb-12">
+      <header className="sticky top-0 z-30 bg-[#F6F9EC]/90 backdrop-blur-md">
+        <div className="max-w-lg mx-auto h-14 px-4 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3B3B1A] bg-white px-3 py-1.5 rounded-full hover:bg-[#E7EFC7] transition-colors"
           >
-            <div className="shrink-0 pb-3.5 border-b border-dashed border-[#AEC8A4] space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-[14px] bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4.5 h-4.5" strokeWidth={1.9} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-extrabold text-[#3B3B1A] truncate">
-                      {order.customer_name}
-                    </p>
-                    <p className="text-[11px] text-[#8A784E] font-medium truncate">
-                      {order.payment_method} • Meja {order.table_number}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-xs font-extrabold text-[#3B3B1A] bg-[#F6F9EC] px-2.5 py-1 rounded-lg tabular-nums shrink-0">
-                  {shortOrderId}
-                </span>
-              </div>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Menu</span>
+          </Link>
+          <span className="text-xs font-extrabold text-[#3B3B1A] bg-[#E7EFC7] px-3 py-1 rounded-full tabular-nums">
+            Meja #{order.table_number}
+          </span>
+        </div>
+      </header>
 
-              {order.notes && (
-                <div className="bg-[#F6F9EC] rounded-xl px-3 py-2 text-[11px] text-[#3B3B1A]/85">
-                  <span className="font-bold text-[#8A784E]">Catatan: </span>
-                  <span>{order.notes}</span>
-                </div>
-              )}
+      <div className="max-w-lg mx-auto px-4 space-y-4">
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-[#3B3B1A] text-white rounded-[28px] p-5 shadow-lg shadow-[#3B3B1A]/15"
+        >
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#AEC8A4]">
+                <Sparkles className="w-3 h-3" />
+                Live Status
+              </span>
+              <h1 className="font-extrabold text-lg tracking-tight mt-0.5">
+                {order.status === 'paid' && 'Pesanan Diterima'}
+                {order.status === 'cooking' && 'Sedang Disiapkan'}
+                {order.status === 'ready' && 'Siap Diantar ke Meja'}
+              </h1>
             </div>
+            <span className="text-[11px] font-mono bg-white/10 text-[#E7EFC7] px-2.5 py-1 rounded-lg">
+              #{order.id.slice(0, 6)}
+            </span>
+          </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto py-3 pr-1 space-y-2.5">
-              {order.items.map((item, idx) => (
-                <div
-                  key={`${item.id}-${idx}`}
-                  className="flex items-center justify-between text-xs sm:text-sm"
-                >
-                  <div className="min-w-0 pr-3">
-                    <span className="font-extrabold text-[#8A784E] mr-2 tabular-nums">
-                      {item.quantity}x
-                    </span>
-                    <span className="font-semibold text-[#3B3B1A]">
-                      {item.name}
-                    </span>
-                  </div>
-                  <span className="font-bold text-[#3B3B1A] tabular-nums shrink-0">
-                    Rp {formatPrice(item.price * item.quantity)}
+          <div className="relative flex items-center justify-between">
+            <div className="absolute left-5 right-5 top-5 h-0.5 bg-white/15 -z-0" />
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${progressPercent}%` }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute left-5 top-5 h-0.5 bg-[#AEC8A4] -z-0 max-w-[calc(100%-2.5rem)]"
+            />
+
+            {STEPS.map((step, idx) => {
+              const Icon = step.icon;
+              const done = idx <= currentStepIndex;
+              const isCurrent = idx === currentStepIndex;
+              return (
+                <div key={step.key} className="relative z-10 flex flex-col items-center gap-1.5">
+                  <motion.div
+                    animate={isCurrent ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                    transition={
+                      isCurrent
+                        ? { repeat: Infinity, duration: 2, ease: 'easeInOut' }
+                        : { duration: 0.2 }
+                    }
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
+                      done
+                        ? 'bg-[#E7EFC7] text-[#3B3B1A] shadow-md shadow-black/20'
+                        : 'bg-[#4D4D26] text-[#E7EFC7]/45'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" strokeWidth={2} />
+                  </motion.div>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      done ? 'text-white' : 'text-white/45'
+                    }`}
+                  >
+                    {step.label}
                   </span>
                 </div>
-              ))}
-            </div>
-
-            <div className="shrink-0 pt-3.5 border-t border-dashed border-[#AEC8A4] flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#8A784E]">
-                Total Pembayaran
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-[#3B3B1A] tabular-nums">
-                Rp {formatPrice(order.total_price)}
-              </span>
-            </div>
-          </motion.section>
-        </div>
-
-        <div className="shrink-0 bg-[#F6F9EC] px-4 pt-3 pb-4 z-30">
-          <div className="grid grid-cols-2 gap-3">
-            <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={() => handleDownloadPdf(order)}
-              disabled={downloading}
-              className="bg-[#3B3B1A] hover:bg-[#2B2B12] disabled:opacity-70 text-[#E7EFC7] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-            >
-              <FileDown className="w-4 h-4" strokeWidth={1.9} />
-              <span>{downloading ? 'Menyiapkan...' : 'Cetak Resi (PDF)'}</span>
-            </motion.button>
-
-            <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={() => router.push(`/?meja=${order.table_number}`)}
-              className="bg-white hover:bg-[#E7EFC7] text-[#3B3B1A] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Coffee className="w-4 h-4 text-[#8A784E]" strokeWidth={1.9} />
-              <span>Pesan Lagi</span>
-            </motion.button>
+              );
+            })}
           </div>
-        </div>
+        </motion.section>
+
+        {/* Ringkasan Struk */}
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-white rounded-[26px] p-5 shadow-xs space-y-3.5"
+        >
+          <div className="flex items-center justify-between border-b border-[#F6F9EC] pb-3">
+            <div className="flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-[#8A784E]" strokeWidth={1.9} />
+              <h2 className="font-extrabold text-[#3B3B1A] text-sm">
+                {order.customer_name}
+              </h2>
+            </div>
+            <span className="text-[11px] font-bold bg-[#F6F9EC] text-[#3B3B1A] px-2.5 py-1 rounded-full">
+              {order.payment_method}
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {order.items.map((item, idx) => (
+              <motion.div
+                key={`${item.id}-${idx}`}
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.12 + idx * 0.04 }}
+                className="flex items-center justify-between text-xs sm:text-sm"
+              >
+                <span className="text-[#3B3B1A]">
+                  <strong className="font-extrabold">{item.quantity}x</strong> {item.name}
+                </span>
+                <span className="font-bold text-[#3B3B1A] tabular-nums">
+                  Rp {formatPrice(item.price * item.quantity)}
+                </span>
+              </motion.div>
+            ))}
+          </div>
+
+          {orderNote && (
+            <div className="bg-[#F6F9EC] rounded-2xl px-3.5 py-2.5 text-xs text-[#3B3B1A]">
+              <span className="font-bold text-[#8A784E]">Catatan: </span>
+              <span>{orderNote}</span>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-[#F6F9EC] flex items-center justify-between">
+            <span className="text-xs font-medium text-[#3B3B1A]/65">Total</span>
+            <span className="font-extrabold text-[#3B3B1A] text-base sm:text-lg tabular-nums">
+              Rp {formatPrice(order.total_price)}
+            </span>
+          </div>
+        </motion.section>
+
+        {/* Form Masukan & Rate Bintang */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-white rounded-[26px] p-5 shadow-xs space-y-4"
+        >
+          <div className="flex items-center gap-2">
+            <MessageSquareHeart className="w-4 h-4 text-[#8A784E]" strokeWidth={1.9} />
+            <div>
+              <h2 className="font-extrabold text-[#3B3B1A] text-sm">
+                Rating & Masukan untuk Coffee Day
+              </h2>
+              <p className="text-[11px] text-[#3B3B1A]/60">
+                Bantu kami makin baik di kunjungan berikutnya.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleReviewSubmit} className="space-y-3.5">
+            {/* Rate Bintang 1 - 5 */}
+            <div className="bg-[#F6F9EC] rounded-2xl p-3.5 flex flex-col items-center justify-center gap-1.5">
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((starValue) => {
+                  const active = starValue <= activeStarValue;
+                  return (
+                    <button
+                      key={starValue}
+                      type="button"
+                      onClick={() => {
+                        setRating(starValue);
+                        setReviewSubmitted(false);
+                      }}
+                      onMouseEnter={() => setHoverRating(starValue)}
+                      onMouseLeave={() => setHoverRating(0)}
+                      aria-label={`Beri ${starValue} bintang`}
+                      className="p-1 transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-7 h-7 transition-colors ${
+                          active
+                            ? 'text-[#8A784E] fill-[#8A784E]'
+                            : 'text-[#3B3B1A]/25'
+                        }`}
+                        strokeWidth={1.8}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-xs font-extrabold text-[#3B3B1A] tabular-nums">
+                {rating} / 5 Bintang
+              </span>
+            </div>
+
+            {/* Kotak Masukan */}
+            <textarea
+              rows={3}
+              placeholder="Tulis masukan, saran menu, atau pengalaman kamu di Coffee Day..."
+              value={feedbackText}
+              onChange={(e) => {
+                setFeedbackText(e.target.value);
+                setReviewSubmitted(false);
+              }}
+              className="w-full px-4 py-3 text-xs sm:text-sm bg-[#F6F9EC] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40 text-[#3B3B1A] placeholder:text-[#3B3B1A]/40 resize-none"
+            />
+
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              type="submit"
+              disabled={submittingReview}
+              className="w-full bg-[#3B3B1A] hover:bg-[#2A2A12] disabled:bg-[#AEC8A4] text-[#E7EFC7] font-bold text-xs sm:text-sm py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>
+                {submittingReview
+                  ? 'Mengirim Masukan...'
+                  : reviewSubmitted
+                  ? 'Perbarui Rating & Masukan'
+                  : 'Kirim Rating & Masukan'}
+              </span>
+            </motion.button>
+
+            {reviewSubmitted && (
+              <p className="text-center text-xs font-bold text-[#3B3B1A] bg-[#E7EFC7] py-2 px-3 rounded-xl">
+                Terima kasih atas {rating} bintang dan masukannya!
+              </p>
+            )}
+          </form>
+        </motion.section>
       </div>
     </main>
-  );
-}
-
-export default function OrderTrackingPage() {
-  return (
-    <Suspense fallback={<OrderTrackingSkeleton />}>
-      <OrderTrackingContent />
-    </Suspense>
   );
 }

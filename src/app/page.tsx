@@ -14,6 +14,8 @@ import {
   Flame,
   Utensils,
   CupSoda,
+  MapPin,
+  QrCode,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { MenuItem } from '@/types';
@@ -23,7 +25,9 @@ import CartDrawer from '@/components/menu/CartDrawer';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { getHeroSlideImage } from '@/lib/menuVisual';
 
-// Hero slides disesuaikan langsung dengan menu asli Coffee Day
+const CAFE_ADDRESS =
+  'Jl. Sultan Hasanuddin No.9, Satria, Kec. Binjai Kota, Kota Binjai, Sumatera Utara 20741';
+
 const HERO_SLIDES = [
   {
     id: 'sanger-arabica',
@@ -203,6 +207,8 @@ function MenuPageContent() {
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [qrSplashVisible, setQrSplashVisible] = useState(true);
+  const [isQrAccess, setIsQrAccess] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [isDocked, setIsDocked] = useState(false);
 
@@ -217,7 +223,21 @@ function MenuPageContent() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    const mejaParam = searchParams.get('meja') || searchParams.get('table');
+    const fromQr = Boolean(mejaParam);
+    setIsQrAccess(fromQr);
+
+    if (mejaParam) {
+      setTableNumber(mejaParam.padStart(2, '0'));
+    }
+
+    const splashDuration = fromQr ? 1150 : 650;
+    const timer = setTimeout(() => {
+      setQrSplashVisible(false);
+    }, splashDuration);
+
+    return () => clearTimeout(timer);
+  }, [searchParams, setTableNumber]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -225,13 +245,6 @@ function MenuPageContent() {
     }, 3000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    const mejaParam = searchParams.get('meja') || searchParams.get('table');
-    if (mejaParam) {
-      setTableNumber(mejaParam.padStart(2, '0'));
-    }
-  }, [searchParams, setTableNumber]);
 
   useEffect(() => {
     async function fetchMenus() {
@@ -299,6 +312,58 @@ function MenuPageContent() {
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] flex flex-col">
+      {/* Animasi Loading saat Akses dari Kode QR */}
+      <AnimatePresence>
+        {qrSplashVisible && (
+          <motion.div
+            key="qr-splash"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="fixed inset-0 z-70 bg-[#3B3B1A] text-[#E7EFC7] flex flex-col items-center justify-center px-6"
+          >
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              className="flex flex-col items-center text-center space-y-3"
+            >
+              <div className="relative p-3 rounded-3xl bg-[#F6F9EC] shadow-xl">
+                <BrandLogo className="w-12 h-12 object-contain" />
+                <motion.span
+                  animate={{ scale: [1, 1.25, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.3 }}
+                  className="absolute -bottom-1.5 -right-1.5 bg-[#8A784E] text-white p-1.5 rounded-full shadow-md"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                </motion.span>
+              </div>
+
+              <div>
+                <h2 className="font-extrabold text-xl tracking-tight text-white">
+                  Coffee Day<span className="text-[#AEC8A4]">.</span>
+                </h2>
+                <p className="text-xs text-[#E7EFC7]/85 mt-0.5 font-medium">
+                  {isQrAccess
+                    ? `QR Meja #${displayTable} terdeteksi • Menyiapkan menu...`
+                    : 'Menyiapkan daftar menu...'}
+                </p>
+              </div>
+
+              <div className="w-40 h-1.5 rounded-full bg-white/15 overflow-hidden mt-1">
+                <motion.div
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '100%' }}
+                  transition={{ repeat: Infinity, duration: 0.95, ease: 'easeInOut' }}
+                  className="w-1/2 h-full rounded-full bg-[#AEC8A4]"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Header Rapi: Logo & Nama Kafe Seimbang */}
       <header
         className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
           isDocked
@@ -306,14 +371,14 @@ function MenuPageContent() {
             : 'bg-[#F6F9EC]/85 backdrop-blur-md'
         }`}
       >
-        <div className="max-w-lg mx-auto h-[60px] px-4 flex items-center justify-between">
+        <div className="max-w-lg mx-auto h-[56px] px-4 flex items-center justify-between">
           <motion.div
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2.5"
+            className="flex items-center gap-2"
           >
-            <BrandLogo className="w-9 h-9 object-contain" />
-            <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
+            <BrandLogo className="w-7 h-7 object-contain shrink-0" />
+            <h1 className="font-extrabold text-[#3B3B1A] text-base tracking-tight leading-none">
               Coffee Day<span className="text-[#8A784E]">.</span>
             </h1>
           </motion.div>
@@ -323,9 +388,9 @@ function MenuPageContent() {
             animate={{ opacity: 1, x: 0 }}
             title={`Nomor Meja ${displayTable}`}
             aria-label={`Nomor Meja ${displayTable}`}
-            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
+            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3 py-1 rounded-full"
           >
-            <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
+            <CafeTableIcon className="w-3.5 h-3.5 text-[#8A784E]" />
             <span className="text-xs font-extrabold tabular-nums tracking-tight">
               {displayTable}
             </span>
@@ -333,7 +398,8 @@ function MenuPageContent() {
         </div>
       </header>
 
-      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-2 overflow-hidden">
+      {/* Hero Banner Menu Asli */}
+      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-1.5 overflow-hidden">
         <motion.section
           style={{
             scale: heroScale,
@@ -396,10 +462,20 @@ function MenuPageContent() {
             </div>
           </div>
         </motion.section>
+
+        {/* Lokasi Kafe */}
+        <div className="mt-2 bg-white/85 border border-[#E7EFC7] rounded-2xl px-3 py-2 flex items-start gap-2">
+          <MapPin className="w-3.5 h-3.5 text-[#8A784E] shrink-0 mt-0.5" strokeWidth={2} />
+          <p className="text-[11px] text-[#3B3B1A]/80 leading-snug">
+            <span className="font-bold text-[#3B3B1A]">Lokasi: </span>
+            {CAFE_ADDRESS}
+          </p>
+        </div>
       </div>
 
+      {/* Sticky Search + Kategori Utama + Sub-Kategori Olahan */}
       <div
-        className={`sticky top-[60px] z-30 w-full transition-all duration-200 ${
+        className={`sticky top-[56px] z-30 w-full transition-all duration-200 ${
           isDocked
             ? 'bg-[#F6F9EC]/92 backdrop-blur-xl shadow-[0_12px_24px_-12px_rgba(59,59,26,0.22)]'
             : 'bg-[#F6F9EC]'
@@ -503,6 +579,7 @@ function MenuPageContent() {
         </div>
       </div>
 
+      {/* Daftar Menu */}
       <motion.section
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}

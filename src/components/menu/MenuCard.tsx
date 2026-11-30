@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, Minus, Star, Flame } from 'lucide-react';
 import { MenuItem } from '@/types';
 import { useCartStore } from '@/store/useCartStore';
 import { getMenuDisplayImage } from '@/lib/menuVisual';
+import { getMenuRatingInfo } from '@/lib/menuRating';
 
 interface MenuCardProps {
   menu: MenuItem;
@@ -27,6 +28,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
     new Intl.NumberFormat('id-ID').format(price);
 
   const displayImage = getMenuDisplayImage(menu);
+  const ratingInfo = getMenuRatingInfo(menu);
 
   return (
     <motion.article
@@ -42,7 +44,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
       }}
       whileHover={{ y: -4, scale: 1.015 }}
       whileTap={{ scale: 0.98 }}
-      className={`group bg-white rounded-[22px] p-2.5 flex flex-col justify-between h-full transition-shadow duration-200 ${
+      className={`group bg-white rounded-[20px] p-2.5 flex flex-col justify-between h-full transition-shadow duration-200 ${
         quantity > 0
           ? 'ring-2 ring-[#AEC8A4] shadow-lg shadow-black/25'
           : 'shadow-md shadow-black/15 hover:shadow-xl hover:shadow-black/25'
@@ -56,7 +58,8 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
             alt={menu.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           />
-          <span className="absolute top-2 left-2 bg-[#E7EFC7]/95 backdrop-blur-xs text-[#3B3B1A] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+          {/* Badge Kategori dibuat ringkas agar tidak memakan ruang */}
+          <span className="absolute top-1.5 left-1.5 bg-[#E7EFC7]/95 backdrop-blur-xs text-[#3B3B1A] text-[9px] font-bold px-2 py-0.5 rounded-full leading-tight">
             {menu.category}
           </span>
 
@@ -67,7 +70,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-                className="absolute top-2 right-2 bg-[#3B3B1A] text-[#E7EFC7] text-[11px] font-extrabold w-5.5 h-5.5 rounded-full flex items-center justify-center shadow-sm tabular-nums"
+                className="absolute top-1.5 right-1.5 bg-[#3B3B1A] text-[#E7EFC7] text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow-sm tabular-nums"
               >
                 {quantity}
               </motion.span>
@@ -75,20 +78,44 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
           </AnimatePresence>
         </div>
 
+        {/* Rating Bintang & Indikator Makanan Terbanyak */}
+        <div className="mt-2 px-0.5 flex items-center justify-between gap-1">
+          <div className="inline-flex items-center gap-1 bg-[#F6F9EC] px-2 py-0.5 rounded-full">
+            <Star
+              className="w-3 h-3 text-[#8A784E] fill-[#8A784E] shrink-0"
+              strokeWidth={1.8}
+            />
+            <span className="text-[10px] font-extrabold text-[#3B3B1A] tabular-nums">
+              {ratingInfo.rating}
+            </span>
+          </div>
+
+          {ratingInfo.isTopDish ? (
+            <span className="inline-flex items-center gap-0.5 bg-[#E7EFC7] text-[#3B3B1A] text-[9px] font-extrabold px-1.5 py-0.5 rounded-full truncate">
+              <Flame className="w-2.5 h-2.5 text-[#8A784E] fill-[#8A784E] shrink-0" />
+              <span>Terlaris</span>
+            </span>
+          ) : (
+            <span className="text-[9px] font-medium text-[#3B3B1A]/55 tabular-nums truncate">
+              {ratingInfo.orderCountLabel}
+            </span>
+          )}
+        </div>
+
         {/* Judul & Deskripsi */}
-        <div className="mt-2.5 px-1">
-          <h3 className="font-bold text-[#3B3B1A] text-sm leading-snug tracking-tight line-clamp-1 group-hover:text-[#8A784E] transition-colors">
+        <div className="mt-1.5 px-0.5">
+          <h3 className="font-bold text-[#3B3B1A] text-xs sm:text-sm leading-snug tracking-tight line-clamp-1 group-hover:text-[#8A784E] transition-colors">
             {menu.name}
           </h3>
-          <p className="text-xs text-[#3B3B1A]/60 line-clamp-1 mt-0.5">
+          <p className="text-[11px] text-[#3B3B1A]/60 line-clamp-1 mt-0.5">
             {menu.description}
           </p>
         </div>
       </div>
 
       {/* Harga Full-Width + Tombol Terpisah di Bawahnya */}
-      <div className="mt-3 pt-2 border-t border-[#F6F9EC] px-1 space-y-2">
-        <p className="font-extrabold text-[#3B3B1A] text-[15px] tabular-nums tracking-tight">
+      <div className="mt-2.5 pt-2 border-t border-[#F6F9EC] px-0.5 space-y-2">
+        <p className="font-extrabold text-[#3B3B1A] text-sm sm:text-[15px] tabular-nums tracking-tight">
           Rp {formatPrice(menu.price)}
         </p>
 
@@ -104,9 +131,9 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
               transition={{ duration: 0.15 }}
               onClick={() => addItem(menu)}
               aria-label={`Tambah ${menu.name} ke keranjang`}
-              className="w-full h-9 bg-[#E7EFC7] hover:bg-[#3B3B1A] text-[#3B3B1A] hover:text-[#E7EFC7] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full h-8.5 bg-[#E7EFC7] hover:bg-[#3B3B1A] text-[#3B3B1A] hover:text-[#E7EFC7] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" strokeWidth={2} />
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Tambah</span>
             </motion.button>
           ) : (
@@ -116,7 +143,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.15 }}
-              className="w-full h-9 bg-[#3B3B1A] text-[#E7EFC7] px-2 rounded-xl flex items-center justify-between"
+              className="w-full h-8.5 bg-[#3B3B1A] text-[#E7EFC7] px-2 rounded-xl flex items-center justify-between"
             >
               <motion.button
                 whileTap={{ scale: 0.82 }}
