@@ -18,8 +18,9 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { supabase } from '@/lib/supabase';
+import { getMenuDisplayImage } from '@/lib/menuVisual';
 
-const QRIS_DURATION_SECONDS = 5 * 60; // 5 Menit
+const QRIS_DURATION_SECONDS = 5 * 60;
 
 function SampleQrisGraphic() {
   return (
@@ -29,14 +30,10 @@ function SampleQrisGraphic() {
       fill="currentColor"
       aria-label="Kode QRIS Pembayaran"
     >
-      {/* Finder Top-Left */}
       <path d="M10 10h32v32H10V10zm6 6v20h20V16H16zm5 5h10v10H21V21z" />
-      {/* Finder Top-Right */}
       <path d="M78 10h32v32H78V10zm6 6v20h20V16H84zm5 5h10v10H89V21z" />
-      {/* Finder Bottom-Left */}
       <path d="M10 78h32v32H10V78zm6 6v20h20V84H16zm5 5h10v10H21V89z" />
 
-      {/* Data Modules */}
       <rect x="48" y="10" width="6" height="6" rx="1" />
       <rect x="60" y="10" width="12" height="6" rx="1" />
       <rect x="48" y="22" width="12" height="6" rx="1" />
@@ -66,7 +63,6 @@ function SampleQrisGraphic() {
       <rect x="84" y="96" width="12" height="14" rx="1" />
       <rect x="102" y="96" width="8" height="14" rx="1" />
 
-      {/* Center Coffee Day Emblem */}
       <rect x="51" y="51" width="18" height="18" rx="4" fill="#E7EFC7" />
       <circle cx="60" cy="60" r="5" fill="#8A784E" />
     </svg>
@@ -92,7 +88,6 @@ export default function CartDrawer() {
   const [paymentMethod, setPaymentMethod] = useState<'QRIS Instant' | 'Tunai Kasir'>('QRIS Instant');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // State Pop-up QRIS 5 Menit
   const [showQrisModal, setShowQrisModal] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(QRIS_DURATION_SECONDS);
 
@@ -100,7 +95,6 @@ export default function CartDrawer() {
     setMounted(true);
   }, []);
 
-  // Countdown timer 5 menit saat modal QRIS terbuka
   useEffect(() => {
     if (!showQrisModal) return;
 
@@ -148,7 +142,6 @@ export default function CartDrawer() {
         .select()
         .single();
 
-      // Fallback otomatis jika kolom `notes` belum ditambahkan di tabel Supabase
       if (error && trimmedNotes && error.message?.toLowerCase().includes('notes')) {
         const retry = await supabase
           .from('orders')
@@ -161,7 +154,6 @@ export default function CartDrawer() {
 
       if (error) throw error;
 
-      // Simpan catatan di localStorage sebagai cadangan agar selalu tampil di resi
       if (trimmedNotes && data?.id) {
         try {
           localStorage.setItem(`order-note-${data.id}`, trimmedNotes);
@@ -194,7 +186,6 @@ export default function CartDrawer() {
 
   return (
     <>
-      {/* Floating Cart Bar */}
       <AnimatePresence>
         {totalItems > 0 && (
           <motion.div
@@ -240,7 +231,6 @@ export default function CartDrawer() {
         )}
       </AnimatePresence>
 
-      {/* Bottom Sheet Drawer Checkout */}
       <AnimatePresence>
         {isOpen && totalItems > 0 && (
           <motion.div
@@ -256,7 +246,6 @@ export default function CartDrawer() {
               transition={{ type: 'spring', damping: 30, stiffness: 340 }}
               className="bg-white w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl"
             >
-              {/* Handle Indicator */}
               <div className="pt-2.5 pb-1 flex justify-center sm:hidden">
                 <div className="w-10 h-1 bg-[#AEC8A4]/70 rounded-full" />
               </div>
@@ -280,7 +269,6 @@ export default function CartDrawer() {
               </div>
 
               <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5 flex-1">
-                {/* Daftar Item Keranjang */}
                 <div className="space-y-2.5">
                   <AnimatePresence initial={false}>
                     {items.map((item) => (
@@ -294,10 +282,7 @@ export default function CartDrawer() {
                         className="flex items-center justify-between gap-3 bg-[#F6F9EC] p-2.5 rounded-2xl"
                       >
                         <img
-                          src={
-                            item.image_url ||
-                            'https://placehold.co/200x200/E7EFC7/3B3B1A?text=Coffee+Day'
-                          }
+                          src={getMenuDisplayImage(item)}
                           alt={item.name}
                           className="w-12 h-12 rounded-xl object-cover bg-[#E7EFC7] shrink-0"
                         />
@@ -333,7 +318,6 @@ export default function CartDrawer() {
                   </AnimatePresence>
                 </div>
 
-                {/* Nama Pemesan & Catatan (Keduanya Opsional) */}
                 <div className="space-y-2.5">
                   <input
                     type="text"
@@ -352,7 +336,6 @@ export default function CartDrawer() {
                   />
                 </div>
 
-                {/* Metode Pembayaran */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <motion.button
                     whileTap={{ scale: 0.96 }}
@@ -415,7 +398,6 @@ export default function CartDrawer() {
         )}
       </AnimatePresence>
 
-      {/* Pop-up QRIS dengan Countdown 5 Menit */}
       <AnimatePresence>
         {showQrisModal && (
           <motion.div
@@ -431,7 +413,6 @@ export default function CartDrawer() {
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
               className="bg-white w-full max-w-sm rounded-[28px] p-5 shadow-2xl space-y-4"
             >
-              {/* Header Pop-up QR */}
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A784E]">
@@ -450,7 +431,6 @@ export default function CartDrawer() {
                 </button>
               </div>
 
-              {/* Countdown 5 Menit */}
               <div
                 className={`rounded-2xl px-3.5 py-2.5 flex items-center justify-between ${
                   secondsLeft > 0
@@ -471,7 +451,6 @@ export default function CartDrawer() {
                 </span>
               </div>
 
-              {/* Kartu QR Contoh */}
               <div className="bg-[#F6F9EC] rounded-3xl p-4 flex flex-col items-center justify-center space-y-2.5">
                 <div className="bg-white p-3.5 rounded-2xl shadow-xs relative">
                   <SampleQrisGraphic />
@@ -495,7 +474,6 @@ export default function CartDrawer() {
                 </p>
               </div>
 
-              {/* Nominal Pembayaran */}
               <div className="flex items-center justify-between px-1">
                 <span className="text-xs font-medium text-[#3B3B1A]/70">
                   Total Tagihan
@@ -505,7 +483,6 @@ export default function CartDrawer() {
                 </span>
               </div>
 
-              {/* Tombol Konfirmasi Bayar */}
               <motion.button
                 whileTap={{ scale: 0.97 }}
                 onClick={submitOrderToDatabase}

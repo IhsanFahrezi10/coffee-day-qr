@@ -21,39 +21,41 @@ import { useCartStore } from '@/store/useCartStore';
 import MenuCard from '@/components/menu/MenuCard';
 import CartDrawer from '@/components/menu/CartDrawer';
 import BrandLogo from '@/components/ui/BrandLogo';
+import { getHeroSlideImage } from '@/lib/menuVisual';
 
+// Hero slides disesuaikan langsung dengan menu asli Coffee Day
 const HERO_SLIDES = [
   {
-    id: 'motto',
-    badge: 'COFFEE DAY',
-    title: 'Freshly brewed, served straight to your table.',
-    desc: 'Biji kopi pilihan diseduh hangat untuk menemani obrolanmu.',
-    image:
-      'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+    id: 'sanger-arabica',
+    badge: 'BEST SELLER • KOPI',
+    title: 'Sanger Arabica (Hot / Ice)',
+    desc: 'Kopi arabika khas dengan susu kental manis racikan Coffee Day.',
+    emoji: '☕',
+    image: '',
   },
   {
-    id: 'signature',
-    badge: 'SIGNATURE',
-    title: 'Wagyu Smash Burger & Crispy Fries',
-    desc: 'Menu favorit dapur Coffee Day dengan saus smoky racikan sendiri.',
-    image:
-      'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80',
+    id: 'nasi-ayam-bakar-jimbaran',
+    badge: 'NASI KOMBINASI',
+    title: 'Nasi Ayam Bakar Jimbaran',
+    desc: 'Ayam bakar berbumbu Jimbaran hangat disajikan dengan nasi & sambal.',
+    emoji: '🍗',
+    image: '',
   },
   {
-    id: 'promo',
-    badge: 'DISKON 20%',
-    title: 'Caramel Oat Macchiato Dingin',
-    desc: 'Potongan spesial hari ini untuk semua pemesanan dari meja.',
-    image:
-      'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80',
+    id: 'iced-brown-sugar-latte',
+    badge: 'BEST SELLER • DINGIN',
+    title: 'Iced Brown Sugar Coffee Latte',
+    desc: 'Perpaduan kopi latte dingin dan manis legit gula aren.',
+    emoji: '🧊',
+    image: '',
   },
   {
-    id: 'new',
-    badge: 'MENU BARU',
-    title: 'Uji Matcha Cream Latte',
-    desc: 'Matcha ceremonial Jepang dipadu susu segar dan foam lembut.',
-    image:
-      'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=900&q=80',
+    id: 'gurame-sambal-pecak',
+    badge: 'NEW HOT MENU',
+    title: 'Gurame Sambal Pecak',
+    desc: 'Gurame renyah dengan sambal pecak pedas segar cabai & jeruk nipis.',
+    emoji: '🐟',
+    image: '',
   },
 ];
 
@@ -260,6 +262,12 @@ function MenuPageContent() {
 
   const displayTable = mounted ? tableNumber : '01';
   const currentSlide = HERO_SLIDES[slideIndex];
+  const slideImageSrc = getHeroSlideImage(
+    currentSlide.title,
+    currentSlide.badge,
+    currentSlide.emoji,
+    currentSlide.image
+  );
 
   const filteredMenus = menus.filter((menu) => {
     const isDrink = menu.category === 'Minuman';
@@ -338,7 +346,7 @@ function MenuPageContent() {
           <AnimatePresence mode="wait">
             <motion.img
               key={`bg-${currentSlide.id}`}
-              src={currentSlide.image}
+              src={slideImageSrc}
               alt={currentSlide.title}
               initial={{ opacity: 0, scale: 1.07 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -348,7 +356,7 @@ function MenuPageContent() {
             />
           </AnimatePresence>
 
-          <div className="absolute inset-0 bg-gradient-to-r from-[#3B3B1A]/95 via-[#3B3B1A]/75 to-[#3B3B1A]/15" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#3B3B1A]/95 via-[#3B3B1A]/75 to-[#3B3B1A]/20" />
 
           <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
             <AnimatePresence mode="wait">
@@ -398,7 +406,6 @@ function MenuPageContent() {
         }`}
       >
         <div className="max-w-lg mx-auto px-4 pt-2 pb-3.5 space-y-3">
-          {/* Search Bar */}
           <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
             <div
               aria-hidden="true"
@@ -420,7 +427,6 @@ function MenuPageContent() {
             </div>
           </div>
 
-          {/* Kategori Utama Lingkaran */}
           <div className="flex items-center justify-center gap-7">
             {CATEGORIES.map(({ name, icon: Icon }) => {
               const active = selectedCategory === name;
@@ -462,7 +468,6 @@ function MenuPageContent() {
             })}
           </div>
 
-          {/* Sub-Kategori Jenis Olahan (Muncul saat Makanan / Minuman dipilih) */}
           <AnimatePresence initial={false}>
             {activeSubcategories.length > 0 && (
               <motion.div

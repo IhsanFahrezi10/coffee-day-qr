@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus } from 'lucide-react';
 import { MenuItem } from '@/types';
 import { useCartStore } from '@/store/useCartStore';
+import { getMenuDisplayImage } from '@/lib/menuVisual';
 
 interface MenuCardProps {
   menu: MenuItem;
@@ -24,6 +25,8 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('id-ID').format(price);
+
+  const displayImage = getMenuDisplayImage(menu);
 
   return (
     <motion.article
@@ -49,12 +52,9 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
         {/* Div Gambar Persegi (1:1) */}
         <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#F6F9EC]">
           <img
-            src={
-              menu.image_url ||
-              'https://placehold.co/400x400/E7EFC7/3B3B1A?text=Coffee+Day'
-            }
+            src={displayImage}
             alt={menu.name}
-            className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           />
           <span className="absolute top-2 left-2 bg-[#E7EFC7]/95 backdrop-blur-xs text-[#3B3B1A] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
             {menu.category}
