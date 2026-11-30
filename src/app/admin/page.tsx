@@ -139,7 +139,7 @@ function TableQrPreview({ url, tableLabel }: { url: string; tableLabel: string }
 
       {/* Logo Cafe di Tengah QR Code */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[24%] h-[24%] min-w-[34px] min-h-[34px] rounded-xl bg-white p-1.5 shadow-sm ring-2 ring-[#E7EFC7] flex items-center justify-center">
+        <div className="w-[22%] h-[22%] min-w-[32px] min-h-[32px] rounded-xl bg-white p-1.5 shadow-sm ring-2 ring-[#E7EFC7] flex items-center justify-center">
           <BrandLogo className="w-full h-full object-contain" />
         </div>
       </div>
@@ -155,7 +155,6 @@ export default function CashierDashboardPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  // State QR Meja
   const [baseUrl, setBaseUrl] = useState('https://coffee-day-qr.vercel.app');
   const [tableCount, setTableCount] = useState(12);
   const [customTableInput, setCustomTableInput] = useState('');
@@ -226,7 +225,6 @@ export default function CashierDashboardPage() {
     });
   };
 
-  // KPI metrics
   const activeOrdersCount = orders.filter((o) => o.status !== 'ready').length;
   const completedOrdersCount = orders.filter((o) => o.status === 'ready').length;
   const totalRevenue = orders.reduce((sum, o) => sum + (o.total_price || 0), 0);
@@ -242,7 +240,6 @@ export default function CashierDashboardPage() {
     return matchStatus && matchQuery;
   });
 
-  // Daftar nomor meja untuk QR
   const tableList = useMemo(() => {
     const base = Array.from({ length: tableCount }, (_, idx) =>
       String(idx + 1).padStart(2, '0')
@@ -284,7 +281,7 @@ export default function CashierDashboardPage() {
     try {
       const dpr = 2;
       const width = 460;
-      const height = 580;
+      const height = 552;
       const canvas = document.createElement('canvas');
       canvas.width = width * dpr;
       canvas.height = height * dpr;
@@ -295,16 +292,13 @@ export default function CashierDashboardPage() {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // Background kartu cetak putih bersih
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      // Bingkai luar elegan
       ctx.strokeStyle = '#3B3B1A';
       ctx.lineWidth = 3;
       ctx.strokeRect(14, 14, width - 28, height - 28);
 
-      // Header band
       ctx.fillStyle = '#3B3B1A';
       ctx.fillRect(14, 14, width - 28, 76);
 
@@ -317,7 +311,6 @@ export default function CashierDashboardPage() {
       ctx.font = '600 11px system-ui, -apple-system, sans-serif';
       ctx.fillText('SCAN QR UNTUK PESAN MENU', width / 2, 73);
 
-      // Badge Nomor Meja
       ctx.fillStyle = '#F6F9EC';
       ctx.beginPath();
       ctx.roundRect(width / 2 - 84, 108, 168, 38, 19);
@@ -330,7 +323,6 @@ export default function CashierDashboardPage() {
       ctx.font = '900 16px system-ui, -apple-system, sans-serif';
       ctx.fillText(`MEJA #${tableNum}`, width / 2, 133);
 
-      // Render QR Matrix
       const matrix = generateQrMatrix(url);
       const count = matrix.length;
       const qrSize = 310;
@@ -355,8 +347,7 @@ export default function CashierDashboardPage() {
         }
       }
 
-      // Medallion putih + Logo Coffee Day di tengah QR
-      const medallionSize = 68;
+      const medallionSize = 64;
       const medX = width / 2 - medallionSize / 2;
       const medY = qrTop + qrSize / 2 - medallionSize / 2;
 
@@ -398,14 +389,9 @@ export default function CashierDashboardPage() {
         ctx.fillText('CD.', width / 2, qrTop + qrSize / 2 + 6);
       }
 
-      // Instruksi bawah
       ctx.fillStyle = '#3B3B1A';
       ctx.font = '800 13px system-ui, -apple-system, sans-serif';
       ctx.fillText('Arahkan kamera HP ke kode QR di atas', width / 2, 514);
-
-      ctx.fillStyle = '#8A784E';
-      ctx.font = '500 10.5px ui-monospace, SFMono-Regular, monospace';
-      ctx.fillText(url.replace(/^https?:\/\//, ''), width / 2, 536);
 
       const link = document.createElement('a');
       link.download = `QR-Meja-${tableNum}-CoffeeDay.png`;
@@ -418,7 +404,6 @@ export default function CashierDashboardPage() {
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] pb-14 text-[#3B3B1A]">
-      {/* Sticky Top POS Command Bar */}
       <header className="sticky top-0 z-30 bg-[#F6F9EC]/92 backdrop-blur-xl border-b border-[#3B3B1A]/10">
         <div className="max-w-4xl mx-auto h-15 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -443,7 +428,6 @@ export default function CashierDashboardPage() {
             </div>
           </div>
 
-          {/* Right-aligned Controls */}
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
@@ -466,7 +450,6 @@ export default function CashierDashboardPage() {
       </header>
 
       <div className="max-w-4xl mx-auto px-4 pt-4 space-y-4">
-        {/* KPI Strip - Rata Kanan Precision */}
         <section className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
           <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#E7EFC7] flex flex-col justify-between">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8A784E]">
@@ -496,7 +479,6 @@ export default function CashierDashboardPage() {
           </div>
         </section>
 
-        {/* Switcher Utama: Pesanan Masuk vs QR Tiap Meja */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-1.5 rounded-2xl border border-[#E7EFC7]">
           <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
             <button
@@ -540,10 +522,8 @@ export default function CashierDashboardPage() {
           )}
         </div>
 
-        {/* TAB 1: ANTREAN PESANAN (RATA KANAN POS LEDGER) */}
         {activeTab === 'orders' && (
           <div className="space-y-3.5">
-            {/* Filter Status Rata Kanan */}
             <div className="flex items-center sm:justify-end gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               <button
                 type="button"
@@ -612,7 +592,6 @@ export default function CashierDashboardPage() {
                         exit={{ opacity: 0, scale: 0.97 }}
                         className="bg-white rounded-[24px] p-4 sm:p-5 border border-[#E7EFC7] shadow-2xs space-y-3.5"
                       >
-                        {/* Baris Atas: Identitas Kiri & Kode/Waktu/Resi Rata Kanan */}
                         <div className="flex items-start justify-between gap-3 border-b border-dashed border-[#3B3B1A]/15 pb-3">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-11 h-11 rounded-2xl bg-[#3B3B1A] text-[#E7EFC7] flex flex-col items-center justify-center shrink-0">
@@ -640,7 +619,6 @@ export default function CashierDashboardPage() {
                             </div>
                           </div>
 
-                          {/* Rata Kanan: Kode Pesanan + Link Resi */}
                           <div className="flex flex-col items-end gap-1.5 shrink-0">
                             <span className="font-mono text-[11px] font-extrabold bg-[#F6F9EC] px-2.5 py-0.5 rounded-md tracking-wider">
                               #{order.id.slice(0, 6).toUpperCase()}
@@ -655,7 +633,6 @@ export default function CashierDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Daftar Item Pesanan: Qty + Nama di Kiri, Harga Rata Kanan */}
                         <div className="space-y-1.5">
                           {order.items.map((item, idx) => (
                             <div
@@ -686,7 +663,6 @@ export default function CashierDashboardPage() {
                           </div>
                         )}
 
-                        {/* Footer Kartu: Total Rata Kanan + Kontrol Status 3 Step Rata Kanan */}
                         <div className="pt-3 border-t border-dashed border-[#3B3B1A]/15 space-y-3">
                           <div className="flex items-baseline justify-between">
                             <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#3B3B1A]/55">
@@ -698,7 +674,6 @@ export default function CashierDashboardPage() {
                           </div>
 
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
-                            {/* Pill Selector 3 Step */}
                             <div className="grid grid-cols-3 gap-1.5 bg-[#F6F9EC] p-1 rounded-xl">
                               {STATUS_OPTIONS.map((opt) => {
                                 const { Icon } = opt;
@@ -724,7 +699,6 @@ export default function CashierDashboardPage() {
                               })}
                             </div>
 
-                            {/* CTA Lanjut Tahap Berikutnya (Rata Kanan) */}
                             {nextStep ? (
                               <button
                                 type="button"
@@ -758,10 +732,8 @@ export default function CashierDashboardPage() {
           </div>
         )}
 
-        {/* TAB 2: KODE QR TIAP MEJA DENGAN LOGO CAFE DI TENGAH */}
         {activeTab === 'qr' && (
           <section className="space-y-4">
-            {/* Kontrol Domain & Jumlah Meja */}
             <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-[#E7EFC7] space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
@@ -773,7 +745,6 @@ export default function CashierDashboardPage() {
                   </h2>
                 </div>
 
-                {/* Tambah Jumlah Meja Cepat */}
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -833,7 +804,6 @@ export default function CashierDashboardPage() {
               </div>
             </div>
 
-            {/* Grid Kartu QR Meja */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
               {tableList.map((tableNum) => {
                 const tableUrl = `${cleanBaseUrl}/?meja=${encodeURIComponent(
