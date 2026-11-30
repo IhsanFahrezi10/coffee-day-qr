@@ -63,6 +63,113 @@ const CATEGORIES = [
   { name: 'Minuman', icon: CupSoda },
 ];
 
+const DRINK_SUBCATEGORIES = [
+  'Coffee',
+  'Tea & Special',
+  'Juice',
+  'Herbal',
+  'Cincau & Jelly',
+  'Float',
+] as const;
+
+const FOOD_SUBCATEGORIES = [
+  'Nasi Kombinasi',
+  'Special & Gurame',
+  'Burger',
+  'Steak',
+  'Mie & Pasta',
+  'Nasi Goreng',
+  'Snack',
+] as const;
+
+function getFoodSubcategory(menu: MenuItem): (typeof FOOD_SUBCATEGORIES)[number] {
+  const n = menu.name.toLowerCase();
+  const d = (menu.description || '').toLowerCase();
+  const text = `${n} ${d}`;
+
+  if (n.startsWith('nasi ')) return 'Nasi Kombinasi';
+  if (n.startsWith('nasgor') || text.includes('nasi goreng')) return 'Nasi Goreng';
+  if (n.includes('burger')) return 'Burger';
+  if (n.includes('steak')) return 'Steak';
+  if (
+    n.includes('indomie') ||
+    n.includes('noodle') ||
+    n.includes('spaghetti') ||
+    n.includes('kwetiau') ||
+    n.includes('ifumie') ||
+    n.includes('mie ')
+  ) {
+    return 'Mie & Pasta';
+  }
+  if (
+    menu.category === 'Snack' ||
+    n.includes('pisang kriuk') ||
+    n.includes('roti bakar') ||
+    n.includes('sandwich') ||
+    n.includes('tahu sumedang') ||
+    n.includes('tahu balik') ||
+    n.includes('tempe goreng') ||
+    n.includes('gado gado') ||
+    n.includes('martabak mini') ||
+    n.includes('nugget') ||
+    n.includes('bakwan') ||
+    n.includes('omelet') ||
+    n.includes('risol') ||
+    n.includes('lumpia') ||
+    n.includes('jamur goreng') ||
+    n.includes('french fries') ||
+    n.includes('ubi goreng') ||
+    n.includes('boiled eggs') ||
+    n.includes('seasoning')
+  ) {
+    return 'Snack';
+  }
+  return 'Special & Gurame';
+}
+
+function getDrinkSubcategory(menu: MenuItem): (typeof DRINK_SUBCATEGORIES)[number] {
+  const n = menu.name.toLowerCase();
+  const d = (menu.description || '').toLowerCase();
+  const text = `${n} ${d}`;
+
+  if (n.includes('float') || n === '1 float' || n === '3 float') {
+    return 'Float';
+  }
+  if (n.includes('cincau') || n.includes('jelly')) {
+    return 'Cincau & Jelly';
+  }
+  if (
+    text.includes('kunyit') ||
+    text.includes('temulawak') ||
+    text.includes('serai') ||
+    text.includes('jahe') ||
+    n.includes('o''spice') ||
+    n.includes('ginger')
+  ) {
+    return 'Herbal';
+  }
+  if (text.includes('jus') || n.includes('juice')) {
+    return 'Juice';
+  }
+  if (
+    n.includes('coffee') ||
+    n.includes('espresso') ||
+    n.includes('dopio') ||
+    n.includes('sanger') ||
+    n.includes('americano') ||
+    n.includes('long black') ||
+    n.includes('cappucino') ||
+    n.includes('mochacino') ||
+    n.includes('kopi') ||
+    n.includes('vietnam drip') ||
+    n.includes('machiato') ||
+    n.includes('afogato')
+  ) {
+    return 'Coffee';
+  }
+  return 'Tea & Special';
+}
+
 function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
     <svg
@@ -91,6 +198,7 @@ function MenuPageContent() {
   const [mounted, setMounted] = useState(false);
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
@@ -138,21 +246,47 @@ function MenuPageContent() {
     fetchMenus();
   }, []);
 
+  const handleSelectMainCategory = (categoryName: string) => {
+    setSelectedCategory(categoryName);
+    setSelectedSubcategory('Semua');
+  };
+
+  const activeSubcategories: readonly string[] =
+    selectedCategory === 'Minuman'
+      ? DRINK_SUBCATEGORIES
+      : selectedCategory === 'Makanan'
+      ? FOOD_SUBCATEGORIES
+      : [];
+
   const displayTable = mounted ? tableNumber : '01';
   const currentSlide = HERO_SLIDES[slideIndex];
 
   const filteredMenus = menus.filter((menu) => {
+    const isDrink = menu.category === 'Minuman';
+    const isFood =
+      menu.category === 'Makanan' ||
+      menu.category === 'Snack' ||
+      (!isDrink && menu.category !== 'Minuman');
+
     const matchCategory =
       selectedCategory === 'Semua' ||
-      (selectedCategory === 'Makanan' &&
-        (menu.category === 'Makanan' || menu.category === 'Snack')) ||
-      menu.category === selectedCategory;
+      (selectedCategory === 'Minuman' && isDrink) ||
+      (selectedCategory === 'Makanan' && isFood);
 
-    const matchSearch = menu.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
+    let matchSubcategory = true;
+    if (selectedSubcategory !== 'Semua') {
+      if (selectedCategory === 'Minuman') {
+        matchSubcategory = getDrinkSubcategory(menu) === selectedSubcategory;
+      } else if (selectedCategory === 'Makanan') {
+        matchSubcategory = getFoodSubcategory(menu) === selectedSubcategory;
+      }
+    }
 
-    return matchCategory && matchSearch;
+    const matchSearch =
+      menu.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (menu.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+
+    return matchCategory && matchSubcategory && matchSearch;
   });
 
   return (
@@ -263,7 +397,8 @@ function MenuPageContent() {
             : 'bg-[#F6F9EC]'
         }`}
       >
-        <div className="max-w-lg mx-auto px-4 pt-2 pb-3.5 space-y-3.5">
+        <div className="max-w-lg mx-auto px-4 pt-2 pb-3.5 space-y-3">
+          {/* Search Bar */}
           <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
             <div
               aria-hidden="true"
@@ -277,7 +412,7 @@ function MenuPageContent() {
               <Search className="w-4 h-4 text-[#8A784E] ml-3.5 shrink-0" strokeWidth={1.9} />
               <input
                 type="text"
-                placeholder="Cari kopi atau makanan..."
+                placeholder="Cari kopi, nasi, snack, atau olahan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-2.5 pr-4 py-3 bg-transparent text-xs sm:text-sm text-[#3B3B1A] placeholder:text-[#3B3B1A]/40 focus:outline-none"
@@ -285,6 +420,7 @@ function MenuPageContent() {
             </div>
           </div>
 
+          {/* Kategori Utama Lingkaran */}
           <div className="flex items-center justify-center gap-7">
             {CATEGORIES.map(({ name, icon: Icon }) => {
               const active = selectedCategory === name;
@@ -293,7 +429,7 @@ function MenuPageContent() {
                   key={name}
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.91 }}
-                  onClick={() => setSelectedCategory(name)}
+                  onClick={() => handleSelectMainCategory(name)}
                   className="flex flex-col items-center gap-1.5 cursor-pointer group"
                 >
                   <div
@@ -325,6 +461,40 @@ function MenuPageContent() {
               );
             })}
           </div>
+
+          {/* Sub-Kategori Jenis Olahan (Muncul saat Makanan / Minuman dipilih) */}
+          <AnimatePresence initial={false}>
+            {activeSubcategories.length > 0 && (
+              <motion.div
+                key={selectedCategory}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
+                  {(['Semua', ...activeSubcategories] as const).map((sub) => {
+                    const isSubActive = selectedSubcategory === sub;
+                    return (
+                      <button
+                        key={sub}
+                        type="button"
+                        onClick={() => setSelectedSubcategory(sub)}
+                        className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                          isSubActive
+                            ? 'bg-[#3B3B1A] text-[#E7EFC7] shadow-xs'
+                            : 'bg-white text-[#3B3B1A]/80 hover:bg-[#E7EFC7] hover:text-[#3B3B1A]'
+                        }`}
+                      >
+                        {sub === 'Semua' ? `Semua ${selectedCategory}` : sub}
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
