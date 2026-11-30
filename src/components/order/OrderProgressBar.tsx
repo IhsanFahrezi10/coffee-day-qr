@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Receipt, Coffee, BellRing, CheckCircle2 } from 'lucide-react';
+import { Receipt, ChefHat, BellRing, CheckCircle2 } from 'lucide-react';
 import { OrderStatus } from '@/types';
 
 interface OrderProgressBarProps {
@@ -11,10 +11,10 @@ interface OrderProgressBarProps {
 const STEPS: {
   key: OrderStatus;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }[] = [
   { key: 'paid', label: 'Diterima', icon: Receipt },
-  { key: 'preparing', label: 'Diracik', icon: Coffee },
+  { key: 'preparing', label: 'Dimasak', icon: ChefHat },
   { key: 'ready', label: 'Siap', icon: BellRing },
   { key: 'completed', label: 'Selesai', icon: CheckCircle2 },
 ];
@@ -27,7 +27,7 @@ export default function OrderProgressBar({ status }: OrderProgressBarProps) {
   const progressPercent = (currentIndex / (STEPS.length - 1)) * 100;
 
   return (
-    <section className="bg-white rounded-3xl px-5 py-6 shadow-2xs">
+    <section className="bg-white rounded-3xl px-5 py-5 shadow-2xs">
       <div className="relative pt-1">
         {/* Track Garis */}
         <div className="mx-4 h-1.5 bg-[#E7EFC7] rounded-full overflow-hidden">
@@ -65,7 +65,7 @@ export default function OrderProgressBar({ status }: OrderProgressBarProps) {
                         : 'bg-[#F6F9EC] text-[#8A784E]'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className="w-3.5 h-3.5" strokeWidth={2} />
                   </motion.div>
                 </div>
 

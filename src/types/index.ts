@@ -5,8 +5,10 @@ export interface MenuItem {
   name: string;
   description: string;
   price: number;
-  category: string;
+  category: 'Makanan' | 'Minuman' | 'Snack' | string;
   image_url: string;
+  is_available: boolean;
+  created_at?: string;
 }
 
 export interface CartItem extends MenuItem {
@@ -17,6 +19,7 @@ export interface Order {
   id: string;
   table_number: string;
   customer_name: string;
+  notes?: string | null;
   items: CartItem[];
   total_price: number;
   payment_method: string;

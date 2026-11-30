@@ -5,8 +5,12 @@ const formatPrice = (price: number) =>
   new Intl.NumberFormat('id-ID').format(price);
 
 export function downloadReceiptPdf(order: Order) {
+  const hasNotes = Boolean(order.notes && order.notes.trim().length > 0);
   const pageWidth = 80;
-  const pageHeight = Math.max(125, 74 + order.items.length * 10 + 34);
+  const pageHeight = Math.max(
+    130,
+    78 + (hasNotes ? 8 : 0) + order.items.length * 10 + 34
+  );
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -19,17 +23,15 @@ export function downloadReceiptPdf(order: Order) {
   const rightX = pageWidth - 6;
 
   // 1. Logo Vektor Coffee Day
-  doc.setFillColor(59, 59, 26); // #3B3B1A
+  doc.setFillColor(59, 59, 26);
   doc.roundedRect(centerX - 6.5, 7, 13, 13, 3, 3, 'F');
 
-  // Ikon cangkir minimalis di dalam logo
-  doc.setDrawColor(231, 239, 199); // #E7EFC7
+  doc.setDrawColor(231, 239, 199);
   doc.setLineWidth(0.7);
   doc.roundedRect(centerX - 3.2, 12.2, 5.6, 4.6, 1, 1, 'S');
   doc.line(centerX + 2.4, 13.2, centerX + 3.8, 13.2);
   doc.line(centerX + 3.8, 13.2, centerX + 3.8, 15.5);
   doc.line(centerX + 2.4, 15.5, centerX + 3.8, 15.5);
-  // Uap kopi
   doc.line(centerX - 1.5, 9.6, centerX - 1.5, 11);
   doc.line(centerX + 0.5, 9.2, centerX + 0.5, 11);
 
@@ -39,16 +41,15 @@ export function downloadReceiptPdf(order: Order) {
   doc.setFontSize(13);
   doc.text('COFFEE DAY.', centerX, 25.5, { align: 'center' });
 
-  doc.setTextColor(138, 120, 78); // #8A784E
+  doc.setTextColor(138, 120, 78);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.text('Freshly Brewed • Self-Order Receipt', centerX, 29.5, {
     align: 'center',
   });
 
-  // Garis pemisah putus-putus
   const drawDashedLine = (yPos: number) => {
-    doc.setDrawColor(174, 200, 164); // #AEC8A4
+    doc.setDrawColor(174, 200, 164);
     doc.setLineWidth(0.35);
     doc.setLineDashPattern([1.2, 1.2], 0);
     doc.line(leftX, yPos, rightX, yPos);
@@ -57,7 +58,7 @@ export function downloadReceiptPdf(order: Order) {
 
   drawDashedLine(33.5);
 
-  // 3. Info Nomor Pesanan, Nomor Meja, Nama Pemesan
+  // 3. Info Pesanan, Meja, Pemesan & Catatan
   let y = 38.5;
   const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
   const orderTime = new Date(order.created_at).toLocaleString('id-ID', {
@@ -68,13 +69,21 @@ export function downloadReceiptPdf(order: Order) {
     minute: '2-digit',
   });
 
-  const metaRows = [
+  const metaRows: [string, string][] = [
     ['No. Pesanan', shortOrderId],
     ['Nomor Meja', `Meja ${order.table_number}`],
     ['Nama Pemesan', order.customer_name],
     ['Waktu', orderTime],
     ['Pembayaran', order.payment_method],
   ];
+
+  if (hasNotes && order.notes) {
+    const cleanNote =
+      order.notes.trim().length > 26
+        ? `${order.notes.trim().slice(0, 25)}...`
+        : order.notes.trim();
+    metaRows.push(['Catatan', cleanNote]);
+  }
 
   metaRows.forEach(([label, value]) => {
     doc.setFont('helvetica', 'normal');
@@ -130,7 +139,7 @@ export function downloadReceiptPdf(order: Order) {
   drawDashedLine(y);
   y += 6.5;
 
-  // 6. Ucapan Terima Kasih di Bagian Bawah
+  // 6. Ucapan Terima Kasih
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(59, 59, 26);

@@ -37,11 +37,12 @@ function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 function OrderTrackingSkeleton() {
   return (
-    <main className="min-h-[100dvh] bg-[#F6F9EC] p-4">
-      <div className="max-w-lg mx-auto space-y-3.5">
-        <div className="h-12 bg-white rounded-2xl animate-pulse" />
-        <div className="h-24 bg-white rounded-3xl animate-pulse" />
-        <div className="h-56 bg-white rounded-3xl animate-pulse" />
+    <main className="h-[100dvh] bg-[#F6F9EC] p-4 overflow-hidden">
+      <div className="max-w-lg mx-auto h-full flex flex-col gap-3.5">
+        <div className="h-12 bg-white rounded-2xl animate-pulse shrink-0" />
+        <div className="h-24 bg-white rounded-3xl animate-pulse shrink-0" />
+        <div className="flex-1 bg-white rounded-3xl animate-pulse" />
+        <div className="h-12 bg-white rounded-2xl animate-pulse shrink-0" />
       </div>
     </main>
   );
@@ -69,7 +70,16 @@ function OrderTrackingContent() {
         .single();
 
       if (!error && data) {
-        setOrder(data as Order);
+        const fetched = data as Order;
+        if (!fetched.notes) {
+          try {
+            const localNote = localStorage.getItem(`order-note-${orderId}`);
+            if (localNote) fetched.notes = localNote;
+          } catch {
+            // ignore storage errors
+          }
+        }
+        setOrder(fetched);
       }
       setLoading(false);
     }
@@ -87,7 +97,10 @@ function OrderTrackingContent() {
           filter: `id=eq.${orderId}`,
         },
         (payload) => {
-          setOrder(payload.new as Order);
+          setOrder((prev) => ({
+            ...(payload.new as Order),
+            notes: (payload.new as Order).notes ?? prev?.notes,
+          }));
         }
       )
       .subscribe();
@@ -103,7 +116,7 @@ function OrderTrackingContent() {
 
   if (!order) {
     return (
-      <main className="min-h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-4">
+      <main className="h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-6 text-center max-w-sm w-full">
           <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
           <button
@@ -120,60 +133,75 @@ function OrderTrackingContent() {
   const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
 
   return (
-    <main className="min-h-[100dvh] bg-[#F6F9EC] pb-12">
-      <div className="max-w-lg mx-auto">
-        <header className="sticky top-0 z-30 bg-[#F6F9EC]/85 backdrop-blur-xl px-4 py-3 flex items-center justify-between">
-          <motion.button
-            whileTap={{ scale: 0.94 }}
-            onClick={() => router.push(`/?meja=${order.table_number}`)}
-            className="flex items-center gap-1.5 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-            <span>Coffee Day.</span>
-          </motion.button>
+    <main className="h-[100dvh] bg-[#F6F9EC] overflow-hidden flex flex-col">
+      <div className="max-w-lg w-full mx-auto h-full flex flex-col">
+        {/* Top Sticky: Header + Progress Bar */}
+        <div className="shrink-0 bg-[#F6F9EC] z-30">
+          <header className="px-4 py-3 flex items-center justify-between">
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              onClick={() => router.push(`/?meja=${order.table_number}`)}
+              className="flex items-center gap-1.5 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+              <span>Coffee Day.</span>
+            </motion.button>
 
-          <div
-            title={`Nomor Meja ${order.table_number}`}
-            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
-          >
-            <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
-            <span className="text-xs font-extrabold tabular-nums">
-              {order.table_number}
-            </span>
+            <div
+              title={`Nomor Meja ${order.table_number}`}
+              className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
+            >
+              <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
+              <span className="text-xs font-extrabold tabular-nums">
+                {order.table_number}
+              </span>
+            </div>
+          </header>
+
+          <div className="px-4 pb-3">
+            <OrderProgressBar status={order.status} />
           </div>
-        </header>
+        </div>
 
-        <div className="p-4 space-y-3.5">
-          {/* Progress Bar Minimalis */}
-          <OrderProgressBar status={order.status} />
-
-          {/* Kartu Struk Digital */}
+        {/* Middle Area: Kartu Struk dengan Daftar Menu yang Bisa Di-scroll */}
+        <div className="flex-1 min-h-0 px-4 flex flex-col">
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28 }}
-            className="bg-white rounded-3xl p-5 shadow-2xs space-y-4"
+            className="flex-1 min-h-0 bg-white rounded-3xl p-5 shadow-2xs flex flex-col"
           >
-            <div className="flex items-center justify-between pb-3.5 border-b border-dashed border-[#AEC8A4]">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-[14px] bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-4.5 h-4.5" strokeWidth={1.9} />
+            {/* Info Pemesan & Catatan (Tetap Diam di Atas Struk) */}
+            <div className="shrink-0 pb-3.5 border-b border-dashed border-[#AEC8A4] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-[14px] bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-4.5 h-4.5" strokeWidth={1.9} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#3B3B1A] truncate">
+                      {order.customer_name}
+                    </p>
+                    <p className="text-[11px] text-[#8A784E] font-medium truncate">
+                      {order.payment_method} • Meja {order.table_number}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs sm:text-sm font-extrabold text-[#3B3B1A]">
-                    {order.customer_name}
-                  </p>
-                  <p className="text-[11px] text-[#8A784E] font-medium">
-                    {order.payment_method} • Meja {order.table_number}
-                  </p>
-                </div>
+                <span className="text-xs font-extrabold text-[#3B3B1A] bg-[#F6F9EC] px-2.5 py-1 rounded-lg tabular-nums shrink-0">
+                  {shortOrderId}
+                </span>
               </div>
-              <span className="text-xs font-extrabold text-[#3B3B1A] bg-[#F6F9EC] px-2.5 py-1 rounded-lg tabular-nums">
-                {shortOrderId}
-              </span>
+
+              {order.notes && (
+                <div className="bg-[#F6F9EC] rounded-xl px-3 py-2 text-[11px] text-[#3B3B1A]/85">
+                  <span className="font-bold text-[#8A784E]">Catatan: </span>
+                  <span>{order.notes}</span>
+                </div>
+              )}
             </div>
 
-            <div className="space-y-2.5">
+            {/* Hanya Daftar Menu yang Bisa Di-scroll Saat Pesanan Banyak */}
+            <div className="flex-1 min-h-0 overflow-y-auto py-3 pr-1 space-y-2.5">
               {order.items.map((item, idx) => (
                 <div
                   key={`${item.id}-${idx}`}
@@ -194,7 +222,8 @@ function OrderTrackingContent() {
               ))}
             </div>
 
-            <div className="pt-3.5 border-t border-dashed border-[#AEC8A4] flex items-center justify-between">
+            {/* Total Pembayaran (Tetap Diam di Bawah Struk) */}
+            <div className="shrink-0 pt-3.5 border-t border-dashed border-[#AEC8A4] flex items-center justify-between">
               <span className="text-xs font-semibold text-[#8A784E]">
                 Total Pembayaran
               </span>
@@ -203,9 +232,11 @@ function OrderTrackingContent() {
               </span>
             </div>
           </motion.section>
+        </div>
 
-          {/* Tombol Cetak Resi PDF & Pesan Lagi */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
+        {/* Bottom Sticky: Tombol Cetak Resi PDF & Pesan Lagi */}
+        <div className="shrink-0 bg-[#F6F9EC] px-4 pt-3 pb-4 z-30">
+          <div className="grid grid-cols-2 gap-3">
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={() => downloadReceiptPdf(order)}
