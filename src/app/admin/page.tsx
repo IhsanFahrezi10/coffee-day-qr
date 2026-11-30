@@ -27,22 +27,22 @@ const STATUS_OPTIONS: {
   {
     key: 'paid',
     step: 1,
-    label: '1. Dibayar',
-    shortLabel: 'Dibayar',
+    label: '1. Diterima',
+    shortLabel: 'Diterima',
     icon: CheckCircle2,
   },
   {
     key: 'preparing',
     step: 2,
-    label: '2. Disiapkan',
-    shortLabel: 'Disiapkan',
+    label: '2. Dimasak',
+    shortLabel: 'Dimasak',
     icon: ChefHat,
   },
   {
     key: 'ready',
     step: 3,
-    label: '3. Siap Diantar',
-    shortLabel: 'Siap Diantar',
+    label: '3. Selesai',
+    shortLabel: 'Selesai',
     icon: UtensilsCrossed,
   },
 ];
@@ -117,10 +117,10 @@ export default function CashierDashboardPage() {
           <div className="flex items-center gap-2.5">
             <BrandLogo className="w-7 h-7 object-contain" />
             <div>
-              <h1 className="font-extrabold text-[#3B3B1A] text-sm sm:text-base tracking-tight leading-none">
+              <h1 className="font-black text-[#3B3B1A] text-sm sm:text-base tracking-[-0.02em] leading-none">
                 Dashboard Kasir & Dapur
               </h1>
-              <p className="text-[10px] font-semibold text-[#8A784E] mt-0.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8A784E] mt-0.5">
                 Coffee Day • Binjai
               </p>
             </div>
@@ -147,7 +147,6 @@ export default function CashierDashboardPage() {
       </header>
 
       <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-        {/* Filter Status 3 Step */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             type="button"
@@ -215,18 +214,17 @@ export default function CashierDashboardPage() {
                     exit={{ opacity: 0, scale: 0.96 }}
                     className="bg-white rounded-[26px] p-4 sm:p-5 shadow-xs border border-[#E7EFC7] space-y-3.5"
                   >
-                    {/* Header Kartu Pesanan */}
-                    <div className="flex items-start justify-between gap-2 border-b border-[#F6F9EC] pb-3">
+                    <div className="flex items-start justify-between gap-2 border-b border-dashed border-[#AEC8A4]/50 pb-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="bg-[#3B3B1A] text-[#E7EFC7] font-extrabold text-xs px-3 py-1.5 rounded-xl tabular-nums">
+                        <span className="bg-[#3B3B1A] text-[#E7EFC7] font-black text-xs px-3 py-1.5 rounded-xl tabular-nums">
                           Meja #{order.table_number}
                         </span>
                         <div>
-                          <h2 className="font-extrabold text-[#3B3B1A] text-sm">
+                          <h2 className="font-black text-[#3B3B1A] text-sm tracking-[-0.015em]">
                             {order.customer_name}
                           </h2>
-                          <p className="text-[11px] text-[#8A784E] font-semibold">
-                            #{order.id.slice(0, 6)} • {order.payment_method}
+                          <p className="text-[11px] font-mono text-[#8A784E] font-semibold">
+                            #{order.id.slice(0, 6).toUpperCase()} • {order.payment_method}
                           </p>
                         </div>
                       </div>
@@ -240,7 +238,6 @@ export default function CashierDashboardPage() {
                       </Link>
                     </div>
 
-                    {/* Daftar Item Pesanan */}
                     <div className="space-y-1.5">
                       {order.items.map((item, idx) => (
                         <div
@@ -248,10 +245,10 @@ export default function CashierDashboardPage() {
                           className="flex items-center justify-between text-xs sm:text-sm"
                         >
                           <span className="text-[#3B3B1A]">
-                            <strong className="font-extrabold">
-                              {item.quantity}x
-                            </strong>{' '}
-                            {item.name}
+                            <strong className="font-black text-[#8A784E] tabular-nums mr-1.5">
+                              {item.quantity}×
+                            </strong>
+                            <span className="font-semibold">{item.name}</span>
                           </span>
                           <span className="font-bold text-[#3B3B1A] tabular-nums">
                             Rp {formatPrice(item.price * item.quantity)}
@@ -262,23 +259,23 @@ export default function CashierDashboardPage() {
 
                     {order.notes && (
                       <div className="bg-[#F6F9EC] rounded-2xl px-3.5 py-2 text-xs text-[#3B3B1A]">
-                        <span className="font-bold text-[#8A784E]">Catatan: </span>
+                        <span className="font-extrabold text-[#8A784E] uppercase tracking-wider text-[10px] mr-1.5">
+                          Catatan
+                        </span>
                         <span>{order.notes}</span>
                       </div>
                     )}
 
-                    {/* Total & Tombol Update 3 Step */}
-                    <div className="pt-3 border-t border-[#F6F9EC] space-y-3">
+                    <div className="pt-3 border-t border-dashed border-[#AEC8A4]/50 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-[#3B3B1A]/65">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3B3B1A]/60">
                           Total Tagihan
                         </span>
-                        <span className="font-extrabold text-[#3B3B1A] text-base tabular-nums">
+                        <span className="font-black text-[#3B3B1A] text-base tabular-nums tracking-[-0.02em]">
                           Rp {formatPrice(order.total_price)}
                         </span>
                       </div>
 
-                      {/* 3 Tombol Step Langsung */}
                       <div className="grid grid-cols-3 gap-2">
                         {STATUS_OPTIONS.map((opt) => {
                           const Icon = opt.icon;
@@ -302,7 +299,6 @@ export default function CashierDashboardPage() {
                         })}
                       </div>
 
-                      {/* Tombol Aksi Cepat ke Tahap Berikutnya */}
                       {nextStep ? (
                         <button
                           type="button"
@@ -320,7 +316,7 @@ export default function CashierDashboardPage() {
                       ) : (
                         <div className="w-full bg-[#E7EFC7] text-[#3B3B1A] font-extrabold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-[#8A784E]" />
-                          <span>Pesanan Selesai Diantar</span>
+                          <span>Pesanan Selesai</span>
                         </div>
                       )}
                     </div>
