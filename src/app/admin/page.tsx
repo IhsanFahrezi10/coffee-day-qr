@@ -2,67 +2,79 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Coffee,
-  Lock,
-  QrCode,
-  ShoppingBag,
   CheckCircle2,
-  Wallet,
+  ChefHat,
+  UtensilsCrossed,
+  Clock,
+  RefreshCw,
+  ArrowLeft,
+  ArrowRight,
+  Receipt,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Order, OrderStatus } from '@/types';
-import AdminOrderCard from '@/components/admin/AdminOrderCard';
+import BrandLogo from '@/components/ui/BrandLogo';
 
-const DEMO_PIN = '1234';
+const STATUS_OPTIONS: {
+  key: OrderStatus;
+  step: number;
+  label: string;
+  shortLabel: string;
+  icon: typeof CheckCircle2;
+}[] = [
+  {
+    key: 'paid',
+    step: 1,
+    label: '1. Dibayar',
+    shortLabel: 'Dibayar',
+    icon: CheckCircle2,
+  },
+  {
+    key: 'preparing',
+    step: 2,
+    label: '2. Disiapkan',
+    shortLabel: 'Disiapkan',
+    icon: ChefHat,
+  },
+  {
+    key: 'ready',
+    step: 3,
+    label: '3. Siap Diantar',
+    shortLabel: 'Siap Diantar',
+    icon: UtensilsCrossed,
+  },
+];
 
-export default function AdminDashboardPage() {
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState('');
+export default function CashierDashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<'active' | 'all'>('active');
   const [loading, setLoading] = useState(true);
+  const [filterStatus, setFilterStatus] = useState<'all' | OrderStatus>('all');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const fetchOrders = async () => {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setOrders(data);
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (sessionStorage.getItem('coffeeday_admin_unlocked') === 'true') {
-        setUnlocked(true);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!unlocked) return;
-
-    async function fetchOrders() {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setOrders(data as Order[]);
-      }
-      setLoading(false);
-    }
-
     fetchOrders();
 
     const channel = supabase
-      .channel('admin-orders-realtime')
+      .channel('cashier-orders-realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders' },
-        (payload) => {
-          if (payload.eventType === 'INSERT') {
-            setOrders((prev) => [payload.new as Order, ...prev]);
-          } else if (payload.eventType === 'UPDATE') {
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === payload.new.id ? (payload.new as Order) : o
-              )
-            );
-          }
+        () => {
+          fetchOrders();
         }
       )
       .subscribe();
@@ -70,190 +82,252 @@ export default function AdminDashboardPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [unlocked]);
+  }, []);
 
-  const handleUnlock = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pinInput === DEMO_PIN) {
-      sessionStorage.setItem('coffeeday_admin_unlocked', 'true');
-      setUnlocked(true);
-    } else {
-      alert('PIN salah! Gunakan PIN demo: 1234');
+  const handleUpdateStatus = async (orderId: string, nextStatus: OrderStatus) => {
+    setUpdatingId(orderId);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: nextStatus })
+        .eq('id', orderId);
+
+      if (!error) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
+        );
+      }
+    } finally {
+      setUpdatingId(null);
     }
-  };
-
-  const handleUpdateStatus = async (
-    orderId: string,
-    nextStatus: OrderStatus
-  ) => {
-    await supabase
-      .from('orders')
-      .update({ status: nextStatus })
-      .eq('id', orderId);
   };
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('id-ID').format(price);
 
-  if (!unlocked) {
-    return (
-      <main className="min-h-screen bg-[#F6F9EC] flex items-center justify-center p-4">
-        <form
-          onSubmit={handleUnlock}
-          className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-sm border border-[#AEC8A4]/50 text-center space-y-4"
-        >
-          <div className="w-12 h-12 rounded-2xl bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="font-extrabold text-[#3B3B1A] text-base">
-              Coffee Day Bar & Kitchen
-            </h1>
-            <p className="text-xs text-[#8A784E] mt-1">
-              Masukkan PIN untuk kontrol status demo (PIN: 1234)
-            </p>
-          </div>
-          <input
-            type="password"
-            maxLength={6}
-            placeholder="••••"
-            value={pinInput}
-            onChange={(e) => setPinInput(e.target.value)}
-            className="w-full text-center tracking-[0.5em] font-bold text-lg py-2.5 bg-[#F6F9EC] border border-[#AEC8A4] rounded-xl focus:outline-none focus:border-[#8A784E] text-[#3B3B1A]"
-          />
-          <button
-            type="submit"
-            className="w-full bg-[#3B3B1A] hover:bg-[#8A784E] text-[#E7EFC7] font-bold text-xs py-3 rounded-xl transition-colors cursor-pointer"
-          >
-            Masuk Dashboard
-          </button>
-        </form>
-      </main>
-    );
-  }
-
-  const activeOrders = orders.filter((o) => o.status !== 'completed');
-  const completedOrders = orders.filter((o) => o.status === 'completed');
-  const totalRevenue = orders.reduce((sum, o) => sum + o.total_price, 0);
-  const displayedOrders = filter === 'active' ? activeOrders : orders;
+  const filteredOrders =
+    filterStatus === 'all'
+      ? orders
+      : orders.filter((o) => o.status === filterStatus);
 
   return (
-    <main className="min-h-screen bg-[#F6F9EC] pb-12">
-      <header className="bg-white border-b border-[#AEC8A4]/40 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <main className="min-h-[100dvh] bg-[#F6F9EC] pb-12">
+      <header className="sticky top-0 z-30 bg-[#F6F9EC]/90 backdrop-blur-md border-b border-[#E7EFC7]">
+        <div className="max-w-3xl mx-auto h-15 px-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#3B3B1A] text-[#E7EFC7] flex items-center justify-center">
-              <Coffee className="w-5 h-5" />
-            </div>
+            <BrandLogo className="w-7 h-7 object-contain" />
             <div>
-              <h1 className="font-extrabold text-[#3B3B1A] text-base leading-none">
-                Coffee Day<span className="text-[#8A784E]">.</span> Bar Panel
+              <h1 className="font-extrabold text-[#3B3B1A] text-sm sm:text-base tracking-tight leading-none">
+                Dashboard Kasir & Dapur
               </h1>
-              <p className="text-[11px] text-[#8A784E] font-semibold mt-1">
-                ● Live Realtime Sync Aktif
+              <p className="text-[10px] font-semibold text-[#8A784E] mt-0.5">
+                Coffee Day • Binjai
               </p>
             </div>
           </div>
 
-          <Link
-            href="/qr"
-            className="bg-[#E7EFC7] hover:bg-[#AEC8A4]/60 text-[#3B3B1A] border border-[#AEC8A4] text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors"
-          >
-            <QrCode className="w-4 h-4 text-[#8A784E]" />
-            <span>Cetak QR Meja</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchOrders}
+              aria-label="Muat ulang pesanan"
+              className="p-2 rounded-full bg-white text-[#3B3B1A] hover:bg-[#E7EFC7] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-xs font-bold bg-[#3B3B1A] text-[#E7EFC7] px-3 py-1.5 rounded-full"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Menu</span>
+            </Link>
+          </div>
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto p-4 space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="bg-white p-4 rounded-2xl border border-[#AEC8A4]/50 shadow-2xs flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center">
-              <ShoppingBag className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-[#8A784E] font-semibold">Pesanan Aktif</p>
-              <p className="text-xl font-extrabold text-[#3B3B1A] tabular-nums">
-                {activeOrders.length}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-[#AEC8A4]/50 shadow-2xs flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#AEC8A4]/40 text-[#3B3B1A] flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-[#8A784E] font-semibold">Pesanan Selesai</p>
-              <p className="text-xl font-extrabold text-[#3B3B1A] tabular-nums">
-                {completedOrders.length}
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-[#AEC8A4]/50 shadow-2xs flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#8A784E]/15 text-[#8A784E] flex items-center justify-center">
-              <Wallet className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-[#8A784E] font-semibold">Total Transaksi</p>
-              <p className="text-xl font-extrabold text-[#3B3B1A] tabular-nums">
-                Rp {formatPrice(totalRevenue)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+        {/* Filter Status 3 Step */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
-            onClick={() => setFilter('active')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              filter === 'active'
+            type="button"
+            onClick={() => setFilterStatus('all')}
+            className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+              filterStatus === 'all'
                 ? 'bg-[#3B3B1A] text-[#E7EFC7]'
-                : 'bg-white text-[#3B3B1A] border border-[#AEC8A4]/60'
+                : 'bg-white text-[#3B3B1A]/75 hover:bg-[#E7EFC7]'
             }`}
           >
-            Antrean Aktif ({activeOrders.length})
+            Semua ({orders.length})
           </button>
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              filter === 'all'
-                ? 'bg-[#3B3B1A] text-[#E7EFC7]'
-                : 'bg-white text-[#3B3B1A] border border-[#AEC8A4]/60'
-            }`}
-          >
-            Semua Riwayat ({orders.length})
-          </button>
+          {STATUS_OPTIONS.map((opt) => {
+            const count = orders.filter((o) => o.status === opt.key).length;
+            const active = filterStatus === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setFilterStatus(opt.key)}
+                className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#3B3B1A] text-[#E7EFC7]'
+                    : 'bg-white text-[#3B3B1A]/75 hover:bg-[#E7EFC7]'
+                }`}
+              >
+                {opt.shortLabel} ({count})
+              </button>
+            );
+          })}
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[1, 2].map((n) => (
-              <div
-                key={n}
-                className="h-48 bg-white rounded-2xl animate-pulse border border-[#AEC8A4]/40"
-              />
-            ))}
+          <div className="flex items-center justify-center py-16 text-xs font-bold text-[#3B3B1A] gap-2">
+            <Clock className="w-4 h-4 text-[#8A784E]" />
+            <span>Memuat daftar pesanan...</span>
           </div>
-        ) : displayedOrders.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {displayedOrders.map((order) => (
-              <AdminOrderCard
-                key={order.id}
-                order={order}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            ))}
+        ) : filteredOrders.length === 0 ? (
+          <div className="bg-white rounded-[26px] p-8 text-center">
+            <p className="text-xs font-bold text-[#3B3B1A]/70">
+              Belum ada pesanan di kategori ini.
+            </p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-12 text-center border border-[#AEC8A4]/50">
-            <p className="text-sm font-bold text-[#3B3B1A]">
-              Belum ada pesanan masuk di Coffee Day.
-            </p>
-            <p className="text-xs text-[#8A784E] mt-1">
-              Coba scan QR meja atau buka halaman utama lalu buat pesanan demo.
-            </p>
+          <div className="space-y-3.5">
+            <AnimatePresence initial={false}>
+              {filteredOrders.map((order) => {
+                const currentIdx = STATUS_OPTIONS.findIndex(
+                  (s) => s.key === order.status
+                );
+                const isUpdating = updatingId === order.id;
+                const nextStep =
+                  currentIdx === 0
+                    ? STATUS_OPTIONS[1]
+                    : currentIdx === 1
+                    ? STATUS_OPTIONS[2]
+                    : null;
+
+                return (
+                  <motion.article
+                    key={order.id}
+                    layout
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    className="bg-white rounded-[26px] p-4 sm:p-5 shadow-xs border border-[#E7EFC7] space-y-3.5"
+                  >
+                    {/* Header Kartu Pesanan */}
+                    <div className="flex items-start justify-between gap-2 border-b border-[#F6F9EC] pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="bg-[#3B3B1A] text-[#E7EFC7] font-extrabold text-xs px-3 py-1.5 rounded-xl tabular-nums">
+                          Meja #{order.table_number}
+                        </span>
+                        <div>
+                          <h2 className="font-extrabold text-[#3B3B1A] text-sm">
+                            {order.customer_name}
+                          </h2>
+                          <p className="text-[11px] text-[#8A784E] font-semibold">
+                            #{order.id.slice(0, 6)} • {order.payment_method}
+                          </p>
+                        </div>
+                      </div>
+
+                      <Link
+                        href={`/order/${order.id}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3B3B1A] bg-[#F6F9EC] hover:bg-[#E7EFC7] px-2.5 py-1.5 rounded-xl transition-colors"
+                      >
+                        <Receipt className="w-3.5 h-3.5 text-[#8A784E]" />
+                        <span>Resi</span>
+                      </Link>
+                    </div>
+
+                    {/* Daftar Item Pesanan */}
+                    <div className="space-y-1.5">
+                      {order.items.map((item, idx) => (
+                        <div
+                          key={`${item.id}-${idx}`}
+                          className="flex items-center justify-between text-xs sm:text-sm"
+                        >
+                          <span className="text-[#3B3B1A]">
+                            <strong className="font-extrabold">
+                              {item.quantity}x
+                            </strong>{' '}
+                            {item.name}
+                          </span>
+                          <span className="font-bold text-[#3B3B1A] tabular-nums">
+                            Rp {formatPrice(item.price * item.quantity)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {order.notes && (
+                      <div className="bg-[#F6F9EC] rounded-2xl px-3.5 py-2 text-xs text-[#3B3B1A]">
+                        <span className="font-bold text-[#8A784E]">Catatan: </span>
+                        <span>{order.notes}</span>
+                      </div>
+                    )}
+
+                    {/* Total & Tombol Update 3 Step */}
+                    <div className="pt-3 border-t border-[#F6F9EC] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-[#3B3B1A]/65">
+                          Total Tagihan
+                        </span>
+                        <span className="font-extrabold text-[#3B3B1A] text-base tabular-nums">
+                          Rp {formatPrice(order.total_price)}
+                        </span>
+                      </div>
+
+                      {/* 3 Tombol Step Langsung */}
+                      <div className="grid grid-cols-3 gap-2">
+                        {STATUS_OPTIONS.map((opt) => {
+                          const Icon = opt.icon;
+                          const isCurrent = order.status === opt.key;
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              disabled={isUpdating || isCurrent}
+                              onClick={() => handleUpdateStatus(order.id, opt.key)}
+                              className={`py-2.5 px-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                isCurrent
+                                  ? 'bg-[#3B3B1A] text-[#E7EFC7] shadow-xs'
+                                  : 'bg-[#F6F9EC] hover:bg-[#E7EFC7] text-[#3B3B1A]'
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Tombol Aksi Cepat ke Tahap Berikutnya */}
+                      {nextStep ? (
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => handleUpdateStatus(order.id, nextStep.key)}
+                          className="w-full bg-[#8A784E] hover:bg-[#75663E] disabled:opacity-60 text-white font-extrabold text-xs py-3 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <span>
+                            {isUpdating
+                              ? 'Memperbarui Status...'
+                              : `Lanjut ke ${nextStep.label}`}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <div className="w-full bg-[#E7EFC7] text-[#3B3B1A] font-extrabold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#8A784E]" />
+                          <span>Pesanan Selesai Diantar</span>
+                        </div>
+                      )}
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
           </div>
         )}
       </div>
