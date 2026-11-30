@@ -143,7 +143,7 @@ function getDrinkSubcategory(menu: MenuItem): (typeof DRINK_SUBCATEGORIES)[numbe
     text.includes('temulawak') ||
     text.includes('serai') ||
     text.includes('jahe') ||
-    n.includes('o''spice') ||
+    n.includes('spice') ||
     n.includes('ginger')
   ) {
     return 'Herbal';
