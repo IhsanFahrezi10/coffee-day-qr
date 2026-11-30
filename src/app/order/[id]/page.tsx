@@ -21,7 +21,7 @@ import { Order } from '@/types';
 
 const STEPS = [
   { key: 'paid', label: 'Dibayar', icon: CheckCircle2 },
-  { key: 'cooking', label: 'Disiapkan', icon: ChefHat },
+  { key: 'preparing', label: 'Disiapkan', icon: ChefHat },
   { key: 'ready', label: 'Diantar', icon: UtensilsCrossed },
 ];
 
@@ -167,10 +167,9 @@ export default function OrderStatusPage() {
     );
   }
 
-  const currentStepIndex = Math.max(
-    0,
-    STEPS.findIndex((s) => s.key === order.status)
-  );
+  const statusStr = String(order.status);
+  const currentStepIndex =
+    statusStr === 'paid' ? 0 : statusStr === 'ready' ? 2 : 1;
   const progressPercent = (currentStepIndex / (STEPS.length - 1)) * 100;
   const activeStarValue = hoverRating || rating;
 
@@ -205,9 +204,9 @@ export default function OrderStatusPage() {
                 Live Status
               </span>
               <h1 className="font-extrabold text-lg tracking-tight mt-0.5">
-                {order.status === 'paid' && 'Pesanan Diterima'}
-                {order.status === 'cooking' && 'Sedang Disiapkan'}
-                {order.status === 'ready' && 'Siap Diantar ke Meja'}
+                {currentStepIndex === 0 && 'Pesanan Diterima'}
+                {currentStepIndex === 1 && 'Sedang Disiapkan'}
+                {currentStepIndex === 2 && 'Siap Diantar ke Meja'}
               </h1>
             </div>
             <span className="text-[11px] font-mono bg-white/10 text-[#E7EFC7] px-2.5 py-1 rounded-lg">
@@ -331,7 +330,6 @@ export default function OrderStatusPage() {
           </div>
 
           <form onSubmit={handleReviewSubmit} className="space-y-3.5">
-            {/* Rate Bintang 1 - 5 */}
             <div className="bg-[#F6F9EC] rounded-2xl p-3.5 flex flex-col items-center justify-center gap-1.5">
               <div className="flex items-center gap-2">
                 {[1, 2, 3, 4, 5].map((starValue) => {
@@ -366,7 +364,6 @@ export default function OrderStatusPage() {
               </span>
             </div>
 
-            {/* Kotak Masukan */}
             <textarea
               rows={3}
               placeholder="Tulis masukan, saran menu, atau pengalaman kamu di Coffee Day..."
