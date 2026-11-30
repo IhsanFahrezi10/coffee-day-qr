@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { Order } from '@/types';
 import OrderProgressBar from '@/components/order/OrderProgressBar';
 import { downloadReceiptPdf } from '@/lib/generateReceiptPdf';
+import BrandLogo from '@/components/ui/BrandLogo';
 
 function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -55,6 +56,7 @@ function OrderTrackingContent() {
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
 
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('id-ID').format(price);
@@ -110,6 +112,15 @@ function OrderTrackingContent() {
     };
   }, [orderId]);
 
+  const handleDownloadPdf = async (currentOrder: Order) => {
+    setDownloading(true);
+    try {
+      await downloadReceiptPdf(currentOrder);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (loading) {
     return <OrderTrackingSkeleton />;
   }
@@ -135,15 +146,15 @@ function OrderTrackingContent() {
   return (
     <main className="h-[100dvh] bg-[#F6F9EC] overflow-hidden flex flex-col">
       <div className="max-w-lg w-full mx-auto h-full flex flex-col">
-        {/* Top Sticky: Header + Progress Bar */}
         <div className="shrink-0 bg-[#F6F9EC] z-30">
           <header className="px-4 py-3 flex items-center justify-between">
             <motion.button
               whileTap={{ scale: 0.94 }}
               onClick={() => router.push(`/?meja=${order.table_number}`)}
-              className="flex items-center gap-1.5 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
+              className="flex items-center gap-2 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+              <BrandLogo className="w-6 h-6 object-contain" />
               <span>Coffee Day.</span>
             </motion.button>
 
@@ -163,7 +174,6 @@ function OrderTrackingContent() {
           </div>
         </div>
 
-        {/* Middle Area: Kartu Struk dengan Daftar Menu yang Bisa Di-scroll */}
         <div className="flex-1 min-h-0 px-4 flex flex-col">
           <motion.section
             initial={{ opacity: 0, y: 10 }}
@@ -171,7 +181,6 @@ function OrderTrackingContent() {
             transition={{ duration: 0.28 }}
             className="flex-1 min-h-0 bg-white rounded-3xl p-5 shadow-2xs flex flex-col"
           >
-            {/* Info Pemesan & Catatan (Tetap Diam di Atas Struk) */}
             <div className="shrink-0 pb-3.5 border-b border-dashed border-[#AEC8A4] space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -200,7 +209,6 @@ function OrderTrackingContent() {
               )}
             </div>
 
-            {/* Hanya Daftar Menu yang Bisa Di-scroll Saat Pesanan Banyak */}
             <div className="flex-1 min-h-0 overflow-y-auto py-3 pr-1 space-y-2.5">
               {order.items.map((item, idx) => (
                 <div
@@ -222,7 +230,6 @@ function OrderTrackingContent() {
               ))}
             </div>
 
-            {/* Total Pembayaran (Tetap Diam di Bawah Struk) */}
             <div className="shrink-0 pt-3.5 border-t border-dashed border-[#AEC8A4] flex items-center justify-between">
               <span className="text-xs font-semibold text-[#8A784E]">
                 Total Pembayaran
@@ -234,16 +241,16 @@ function OrderTrackingContent() {
           </motion.section>
         </div>
 
-        {/* Bottom Sticky: Tombol Cetak Resi PDF & Pesan Lagi */}
         <div className="shrink-0 bg-[#F6F9EC] px-4 pt-3 pb-4 z-30">
           <div className="grid grid-cols-2 gap-3">
             <motion.button
               whileTap={{ scale: 0.96 }}
-              onClick={() => downloadReceiptPdf(order)}
-              className="bg-[#3B3B1A] hover:bg-[#2B2B12] text-[#E7EFC7] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              onClick={() => handleDownloadPdf(order)}
+              disabled={downloading}
+              className="bg-[#3B3B1A] hover:bg-[#2B2B12] disabled:opacity-70 text-[#E7EFC7] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
               <FileDown className="w-4 h-4" strokeWidth={1.9} />
-              <span>Cetak Resi (PDF)</span>
+              <span>{downloading ? 'Menyiapkan...' : 'Cetak Resi (PDF)'}</span>
             </motion.button>
 
             <motion.button

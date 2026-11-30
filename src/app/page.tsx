@@ -11,7 +11,6 @@ import {
 } from 'framer-motion';
 import {
   Search,
-  Coffee,
   Flame,
   Utensils,
   CupSoda,
@@ -21,8 +20,8 @@ import { MenuItem } from '@/types';
 import { useCartStore } from '@/store/useCartStore';
 import MenuCard from '@/components/menu/MenuCard';
 import CartDrawer from '@/components/menu/CartDrawer';
+import BrandLogo from '@/components/ui/BrandLogo';
 
-// Ganti URL `image` di bawah dengan foto makanan/minuman kamu sendiri
 const HERO_SLIDES = [
   {
     id: 'motto',
@@ -97,7 +96,6 @@ function MenuPageContent() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [isDocked, setIsDocked] = useState(false);
 
-  // Animasi mengecil & menghilang untuk sliding section saat di-scroll
   const { scrollY } = useScroll();
   const heroScale = useTransform(scrollY, [0, 175], [1, 0.84]);
   const heroOpacity = useTransform(scrollY, [0, 145], [1, 0]);
@@ -159,7 +157,6 @@ function MenuPageContent() {
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] flex flex-col">
-      {/* Sticky Top Header (Nama Cafe + Nomor Meja) */}
       <header
         className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
           isDocked
@@ -173,15 +170,12 @@ function MenuPageContent() {
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center gap-2.5"
           >
-            <div className="w-9 h-9 rounded-[14px] bg-[#3B3B1A] flex items-center justify-center text-[#E7EFC7] shadow-xs">
-              <Coffee className="w-4.5 h-4.5" strokeWidth={1.85} />
-            </div>
+            <BrandLogo className="w-9 h-9 object-contain" />
             <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
               Coffee Day<span className="text-[#8A784E]">.</span>
             </h1>
           </motion.div>
 
-          {/* Icon-Only Table Pill */}
           <motion.div
             initial={{ opacity: 0, x: 8 }}
             animate={{ opacity: 1, x: 0 }}
@@ -197,7 +191,6 @@ function MenuPageContent() {
         </div>
       </header>
 
-      {/* Hero Sliding Section dengan Animasi Mengecil & Menghilang Saat Di-scroll */}
       <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-2 overflow-hidden">
         <motion.section
           style={{
@@ -263,7 +256,6 @@ function MenuPageContent() {
         </motion.section>
       </div>
 
-      {/* Search Bar & Kategori Otomatis Sticky Tepat di Bawah Header */}
       <div
         className={`sticky top-[60px] z-30 w-full transition-all duration-200 ${
           isDocked
@@ -272,7 +264,6 @@ function MenuPageContent() {
         }`}
       >
         <div className="max-w-lg mx-auto px-4 pt-2 pb-3.5 space-y-3.5">
-          {/* Search Bar dengan Animasi Dual-Line Stroke Berjalan */}
           <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
             <div
               aria-hidden="true"
@@ -294,7 +285,6 @@ function MenuPageContent() {
             </div>
           </div>
 
-          {/* Kategori Lingkaran + Judul Kecil */}
           <div className="flex items-center justify-center gap-7">
             {CATEGORIES.map(({ name, icon: Icon }) => {
               const active = selectedCategory === name;
@@ -338,14 +328,12 @@ function MenuPageContent() {
         </div>
       </div>
 
-      {/* Section Card Menu Hijau Gelap (#3B3B1A) dengan Animasi Interaktif */}
       <motion.section
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
         className="max-w-lg w-full mx-auto flex-1 bg-[#3B3B1A] rounded-t-[32px] px-4 pt-3.5 pb-28 shadow-[0_-8px_30px_-10px_rgba(59,59,26,0.25)]"
       >
-        {/* Top Sheet Handle Accent */}
         <div className="flex justify-center mb-3.5">
           <div className="w-10 h-1 rounded-full bg-[#AEC8A4]/30" />
         </div>
@@ -385,7 +373,6 @@ function MenuPageContent() {
         )}
       </motion.section>
 
-      {/* Drawer Keranjang & Bypass Bayar */}
       <CartDrawer />
     </main>
   );

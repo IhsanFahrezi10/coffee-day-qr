@@ -4,12 +4,46 @@ import { Order } from '@/types';
 const formatPrice = (price: number) =>
   new Intl.NumberFormat('id-ID').format(price);
 
-export function downloadReceiptPdf(order: Order) {
+function loadImageAsDataUrl(src: string): Promise<{
+  dataUrl: string;
+  format: 'PNG' | 'JPEG';
+} | null> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve(null);
+      return;
+    }
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 256;
+        canvas.height = img.naturalHeight || 256;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        resolve({ dataUrl, format: 'PNG' });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+export async function downloadReceiptPdf(order: Order) {
   const hasNotes = Boolean(order.notes && order.notes.trim().length > 0);
   const pageWidth = 80;
   const pageHeight = Math.max(
-    130,
-    78 + (hasNotes ? 8 : 0) + order.items.length * 10 + 34
+    132,
+    78 + (hasNotes ? 8 : 0) + order.items.length * 10 + 36
   );
 
   const doc = new jsPDF({
@@ -22,29 +56,36 @@ export function downloadReceiptPdf(order: Order) {
   const leftX = 6;
   const rightX = pageWidth - 6;
 
-  // 1. Logo Vektor Coffee Day
-  doc.setFillColor(59, 59, 26);
-  doc.roundedRect(centerX - 6.5, 7, 13, 13, 3, 3, 'F');
-
-  doc.setDrawColor(231, 239, 199);
-  doc.setLineWidth(0.7);
-  doc.roundedRect(centerX - 3.2, 12.2, 5.6, 4.6, 1, 1, 'S');
-  doc.line(centerX + 2.4, 13.2, centerX + 3.8, 13.2);
-  doc.line(centerX + 3.8, 13.2, centerX + 3.8, 15.5);
-  doc.line(centerX + 2.4, 15.5, centerX + 3.8, 15.5);
-  doc.line(centerX - 1.5, 9.6, centerX - 1.5, 11);
-  doc.line(centerX + 0.5, 9.2, centerX + 0.5, 11);
+  // 1. Logo 2D Coffee Day (/logo-cd.png) dengan fallback vektor
+  const logoAsset = await loadImageAsDataUrl('/logo-cd.png');
+  if (logoAsset) {
+    const logoSize = 15;
+    doc.addImage(
+      logoAsset.dataUrl,
+      logoAsset.format,
+      centerX - logoSize / 2,
+      6.5,
+      logoSize,
+      logoSize
+    );
+  } else {
+    doc.setFillColor(59, 59, 26);
+    doc.roundedRect(centerX - 6.5, 7, 13, 13, 3, 3, 'F');
+    doc.setDrawColor(231, 239, 199);
+    doc.setLineWidth(0.7);
+    doc.roundedRect(centerX - 3.2, 12.2, 5.6, 4.6, 1, 1, 'S');
+  }
 
   // 2. Nama Cafe
   doc.setTextColor(59, 59, 26);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text('COFFEE DAY.', centerX, 25.5, { align: 'center' });
+  doc.text('COFFEE DAY.', centerX, 26.5, { align: 'center' });
 
   doc.setTextColor(138, 120, 78);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.text('Freshly Brewed • Self-Order Receipt', centerX, 29.5, {
+  doc.text('Freshly Brewed • Self-Order Receipt', centerX, 30.5, {
     align: 'center',
   });
 
@@ -56,10 +97,10 @@ export function downloadReceiptPdf(order: Order) {
     doc.setLineDashPattern([], 0);
   };
 
-  drawDashedLine(33.5);
+  drawDashedLine(34.5);
 
   // 3. Info Pesanan, Meja, Pemesan & Catatan
-  let y = 38.5;
+  let y = 39.5;
   const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
   const orderTime = new Date(order.created_at).toLocaleString('id-ID', {
     day: '2-digit',
