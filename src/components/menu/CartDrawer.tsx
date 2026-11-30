@@ -1,0 +1,308 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ShoppingBag,
+  X,
+  Plus,
+  Minus,
+  QrCode,
+  Wallet,
+  CheckCircle2,
+  Loader2,
+  ArrowRight,
+} from 'lucide-react';
+import { useCartStore } from '@/store/useCartStore';
+import { supabase } from '@/lib/supabase';
+
+export default function CartDrawer() {
+  const router = useRouter();
+  const {
+    items,
+    tableNumber,
+    addItem,
+    decreaseItem,
+    clearCart,
+    getTotalPrice,
+    getTotalItems,
+  } = useCartStore();
+
+  const [mounted, setMounted] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'QRIS Instant' | 'Tunai Kasir'>('QRIS Instant');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  const totalItems = getTotalItems();
+  const totalPrice = getTotalPrice();
+
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat('id-ID').format(price);
+
+  const handleBypassCheckout = async () => {
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .insert([
+          {
+            table_number: tableNumber,
+            customer_name: customerName.trim() || `Tamu Meja ${tableNumber}`,
+            items,
+            total_price: totalPrice,
+            payment_method: paymentMethod,
+            status: 'paid',
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      clearCart();
+      setIsOpen(false);
+      router.push(`/order/${data.id}`);
+    } catch (err) {
+      console.error('Gagal membuat pesanan:', err);
+      alert('Gagal nyambung ke database. Cek koneksi atau .env.local Supabase kamu ya!');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Slim Floating Cart Bar (Kontras di atas latar hijau gelap) */}
+      <AnimatePresence>
+        {totalItems > 0 && (
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            className="fixed bottom-4 inset-x-0 z-40 px-4"
+          >
+            <div className="max-w-md mx-auto">
+              <motion.button
+                key={totalItems}
+                initial={{ scale: 0.97 }}
+                animate={{ scale: 1 }}
+                whileHover={{ scale: 1.015 }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                onClick={() => setIsOpen(true)}
+                className="w-full bg-[#E7EFC7] hover:bg-[#DCE7B2] text-[#3B3B1A] rounded-2xl p-2.5 pl-3.5 shadow-xl shadow-black/30 flex items-center justify-between cursor-pointer"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="bg-[#3B3B1A] p-2 rounded-xl relative">
+                    <ShoppingBag className="w-4 h-4 text-[#E7EFC7]" />
+                    <motion.span
+                      key={`badge-${totalItems}`}
+                      initial={{ scale: 1.4 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-1.5 -right-1.5 bg-[#8A784E] text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center tabular-nums"
+                    >
+                      {totalItems}
+                    </motion.span>
+                  </div>
+                  <p className="font-extrabold text-sm sm:text-base text-[#3B3B1A] tabular-nums tracking-tight">
+                    Rp {formatPrice(totalPrice)}
+                  </p>
+                </div>
+                <span className="font-extrabold text-xs bg-[#3B3B1A] text-[#E7EFC7] px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                  <span>Bayar</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bottom Sheet Drawer */}
+      <AnimatePresence>
+        {isOpen && totalItems > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#3B3B1A]/60 backdrop-blur-xs p-0 sm:p-4"
+          >
+            <motion.div
+              initial={{ y: '100%', opacity: 0.5 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+            >
+              <div className="p-4 border-b border-[#E7EFC7] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-extrabold text-[#3B3B1A] text-base tracking-tight">
+                    Pesanan
+                  </h2>
+                  <span className="text-[11px] font-extrabold text-[#3B3B1A] bg-[#E7EFC7] px-2.5 py-0.5 rounded-full tabular-nums">
+                    #{tableNumber}
+                  </span>
+                </div>
+                <motion.button
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => setIsOpen(false)}
+                  className="p-1.5 rounded-full bg-[#E7EFC7]/70 text-[#3B3B1A] hover:bg-[#AEC8A4]/50 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </motion.button>
+              </div>
+
+              <div className="p-4 overflow-y-auto space-y-3.5 flex-1">
+                <div className="space-y-2">
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => (
+                      <motion.div
+                        key={item.id}
+                        layout
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 20, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex items-center justify-between gap-2.5 bg-[#F6F9EC] p-2 rounded-2xl"
+                      >
+                        <img
+                          src={
+                            item.image_url ||
+                            'https://placehold.co/200x200/E7EFC7/3B3B1A?text=Coffee+Day'
+                          }
+                          alt={item.name}
+                          className="w-11 h-11 rounded-xl object-cover bg-[#E7EFC7] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-xs text-[#3B3B1A] truncate">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-[#8A784E] font-extrabold tabular-nums mt-0.5">
+                            Rp {formatPrice(item.price * item.quantity)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 bg-white px-1.5 py-1 rounded-xl shrink-0">
+                          <motion.button
+                            whileTap={{ scale: 0.8 }}
+                            onClick={() => decreaseItem(item.id)}
+                            className="text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </motion.button>
+                          <span className="text-xs font-extrabold text-[#3B3B1A] tabular-nums min-w-[16px] text-center">
+                            {item.quantity}
+                          </span>
+                          <motion.button
+                            whileTap={{ scale: 0.8 }}
+                            onClick={() => addItem(item)}
+                            className="text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </motion.button>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Nama pemesan (opsional)"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-[#F6F9EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40 text-[#3B3B1A] placeholder:text-[#3B3B1A]/40"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      type="button"
+                      onClick={() => setPaymentMethod('QRIS Instant')}
+                      className={`p-2.5 rounded-xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                        paymentMethod === 'QRIS Instant'
+                          ? 'bg-[#E7EFC7] text-[#3B3B1A]'
+                          : 'bg-[#F6F9EC] text-[#3B3B1A]/70'
+                      }`}
+                    >
+                      <QrCode className="w-4 h-4 shrink-0 text-[#8A784E]" />
+                      <span className="text-xs font-bold">QRIS Instant</span>
+                    </motion.button>
+
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      type="button"
+                      onClick={() => setPaymentMethod('Tunai Kasir')}
+                      className={`p-2.5 rounded-xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                        paymentMethod === 'Tunai Kasir'
+                          ? 'bg-[#E7EFC7] text-[#3B3B1A]'
+                          : 'bg-[#F6F9EC] text-[#3B3B1A]/70'
+                      }`}
+                    >
+                      <Wallet className="w-4 h-4 shrink-0 text-[#8A784E]" />
+                      <span className="text-xs font-bold">Tunai Kasir</span>
+                    </motion.button>
+                  </div>
+
+                  {paymentMethod === 'QRIS Instant' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-2.5 bg-[#F6F9EC] rounded-xl flex items-center gap-2.5"
+                    >
+                      <div className="bg-white p-1.5 rounded-lg shrink-0">
+                        <QrCode className="w-8 h-8 text-[#3B3B1A]" />
+                      </div>
+                      <p className="text-[11px] text-[#3B3B1A]/75 leading-snug">
+                        Simulasi prototype: langsung konfirmasi tanpa verifikasi bank.
+                      </p>
+                    </motion.div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#E7EFC7] bg-white">
+                <div className="flex items-center justify-between mb-2.5 text-sm">
+                  <span className="text-[#3B3B1A]/70 font-medium text-xs">Total</span>
+                  <span className="font-extrabold text-[#3B3B1A] text-base tabular-nums">
+                    Rp {formatPrice(totalPrice)}
+                  </span>
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.01 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={handleBypassCheckout}
+                  disabled={isSubmitting}
+                  className="w-full bg-[#8A784E] hover:bg-[#3B3B1A] disabled:bg-[#AEC8A4] text-white font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Memproses...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Bayar Sekarang</span>
+                    </>
+                  )}
+                </motion.button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
