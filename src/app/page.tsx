@@ -1,8 +1,14 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useMotionValueEvent,
+} from 'framer-motion';
 import {
   Search,
   Coffee,
@@ -89,28 +95,20 @@ function MenuPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
-  const [isStickyPinned, setIsStickyPinned] = useState(false);
+  const [isDocked, setIsDocked] = useState(false);
 
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  // Animasi mengecil & menghilang untuk sliding section saat di-scroll
+  const { scrollY } = useScroll();
+  const heroScale = useTransform(scrollY, [0, 175], [1, 0.84]);
+  const heroOpacity = useTransform(scrollY, [0, 145], [1, 0]);
+  const heroY = useTransform(scrollY, [0, 175], [0, -14]);
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    setIsDocked(latest > 165);
+  });
 
   useEffect(() => {
     setMounted(true);
-  }, []);
-
-  // Deteksi saat search bar & kategori menyentuh ujung atas layar
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsStickyPinned(!entry.isIntersecting);
-      },
-      { threshold: 0 }
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -161,39 +159,55 @@ function MenuPageContent() {
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] flex flex-col">
-      {/* Header Ikut Naik Saat Di-scroll */}
-      <header className="max-w-lg w-full mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between">
-        <motion.div
-          initial={{ opacity: 0, x: -8 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-2.5"
-        >
-          <div className="w-9 h-9 rounded-[14px] bg-[#3B3B1A] flex items-center justify-center text-[#E7EFC7] shadow-xs">
-            <Coffee className="w-4.5 h-4.5" strokeWidth={1.85} />
-          </div>
-          <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
-            Coffee Day<span className="text-[#8A784E]">.</span>
-          </h1>
-        </motion.div>
+      {/* Sticky Top Header (Nama Cafe + Nomor Meja) */}
+      <header
+        className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
+          isDocked
+            ? 'bg-[#F6F9EC]/92 backdrop-blur-xl'
+            : 'bg-[#F6F9EC]/85 backdrop-blur-md'
+        }`}
+      >
+        <div className="max-w-lg mx-auto h-[60px] px-4 flex items-center justify-between">
+          <motion.div
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex items-center gap-2.5"
+          >
+            <div className="w-9 h-9 rounded-[14px] bg-[#3B3B1A] flex items-center justify-center text-[#E7EFC7] shadow-xs">
+              <Coffee className="w-4.5 h-4.5" strokeWidth={1.85} />
+            </div>
+            <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
+              Coffee Day<span className="text-[#8A784E]">.</span>
+            </h1>
+          </motion.div>
 
-        {/* Icon-Only Table Pill */}
-        <motion.div
-          initial={{ opacity: 0, x: 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          title={`Nomor Meja ${displayTable}`}
-          aria-label={`Nomor Meja ${displayTable}`}
-          className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
-        >
-          <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
-          <span className="text-xs font-extrabold tabular-nums tracking-tight">
-            {displayTable}
-          </span>
-        </motion.div>
+          {/* Icon-Only Table Pill */}
+          <motion.div
+            initial={{ opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            title={`Nomor Meja ${displayTable}`}
+            aria-label={`Nomor Meja ${displayTable}`}
+            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
+          >
+            <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
+            <span className="text-xs font-extrabold tabular-nums tracking-tight">
+              {displayTable}
+            </span>
+          </motion.div>
+        </div>
       </header>
 
-      {/* Hero Sliding Card Ikut Naik Saat Di-scroll */}
-      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-2">
-        <section className="relative h-44 sm:h-48 rounded-[26px] overflow-hidden bg-[#3B3B1A] shadow-md shadow-[#3B3B1A]/15">
+      {/* Hero Sliding Section dengan Animasi Mengecil & Menghilang Saat Di-scroll */}
+      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-2 overflow-hidden">
+        <motion.section
+          style={{
+            scale: heroScale,
+            opacity: heroOpacity,
+            y: heroY,
+            transformOrigin: 'top center',
+          }}
+          className="relative h-44 sm:h-48 rounded-[26px] overflow-hidden bg-[#3B3B1A] shadow-md shadow-[#3B3B1A]/15 will-change-transform"
+        >
           <AnimatePresence mode="wait">
             <motion.img
               key={`bg-${currentSlide.id}`}
@@ -246,21 +260,18 @@ function MenuPageContent() {
               ))}
             </div>
           </div>
-        </section>
+        </motion.section>
       </div>
 
-      {/* Sentinel Deteksi Sticky */}
-      <div ref={sentinelRef} className="h-px w-full pointer-events-none" />
-
-      {/* Search Bar & Kategori Otomatis Sticky Saat Nyentuh Ujung Atas */}
+      {/* Search Bar & Kategori Otomatis Sticky Tepat di Bawah Header */}
       <div
-        className={`sticky top-0 z-30 w-full transition-all duration-200 ${
-          isStickyPinned
-            ? 'bg-[#F6F9EC]/92 backdrop-blur-xl shadow-[0_10px_24px_-12px_rgba(59,59,26,0.2)]'
+        className={`sticky top-[60px] z-30 w-full transition-all duration-200 ${
+          isDocked
+            ? 'bg-[#F6F9EC]/92 backdrop-blur-xl shadow-[0_12px_24px_-12px_rgba(59,59,26,0.22)]'
             : 'bg-[#F6F9EC]'
         }`}
       >
-        <div className="max-w-lg mx-auto px-4 pt-2.5 pb-3.5 space-y-3.5">
+        <div className="max-w-lg mx-auto px-4 pt-2 pb-3.5 space-y-3.5">
           {/* Search Bar dengan Animasi Dual-Line Stroke Berjalan */}
           <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
             <div
