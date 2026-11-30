@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -89,9 +89,28 @@ function MenuPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
+  const [isStickyPinned, setIsStickyPinned] = useState(false);
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Deteksi saat search bar & kategori menyentuh ujung atas layar
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsStickyPinned(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -142,41 +161,38 @@ function MenuPageContent() {
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] flex flex-col">
-      {/* Sticky Translucent Header ala iOS */}
-      <header className="sticky top-0 z-30 bg-[#F6F9EC]/85 backdrop-blur-xl">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
-          <motion.div
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2.5"
-          >
-            <div className="w-9 h-9 rounded-[14px] bg-[#3B3B1A] flex items-center justify-center text-[#E7EFC7] shadow-xs">
-              <Coffee className="w-4.5 h-4.5" strokeWidth={1.85} />
-            </div>
-            <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
-              Coffee Day<span className="text-[#8A784E]">.</span>
-            </h1>
-          </motion.div>
+      {/* Header Ikut Naik Saat Di-scroll */}
+      <header className="max-w-lg w-full mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="flex items-center gap-2.5"
+        >
+          <div className="w-9 h-9 rounded-[14px] bg-[#3B3B1A] flex items-center justify-center text-[#E7EFC7] shadow-xs">
+            <Coffee className="w-4.5 h-4.5" strokeWidth={1.85} />
+          </div>
+          <h1 className="font-extrabold text-[#3B3B1A] text-lg tracking-tight">
+            Coffee Day<span className="text-[#8A784E]">.</span>
+          </h1>
+        </motion.div>
 
-          {/* Icon-Only Table Pill */}
-          <motion.div
-            initial={{ opacity: 0, x: 8 }}
-            animate={{ opacity: 1, x: 0 }}
-            title={`Nomor Meja ${displayTable}`}
-            aria-label={`Nomor Meja ${displayTable}`}
-            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
-          >
-            <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
-            <span className="text-xs font-extrabold tabular-nums tracking-tight">
-              {displayTable}
-            </span>
-          </motion.div>
-        </div>
+        {/* Icon-Only Table Pill */}
+        <motion.div
+          initial={{ opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          title={`Nomor Meja ${displayTable}`}
+          aria-label={`Nomor Meja ${displayTable}`}
+          className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
+        >
+          <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
+          <span className="text-xs font-extrabold tabular-nums tracking-tight">
+            {displayTable}
+          </span>
+        </motion.div>
       </header>
 
-      {/* Top Section: Full-Bleed Photo Slider, Dual-Stroke Search & Circle Categories */}
-      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-4 space-y-4">
-        {/* Sliding Card dengan Foto Langsung di Dalam Div */}
+      {/* Hero Sliding Card Ikut Naik Saat Di-scroll */}
+      <div className="max-w-lg w-full mx-auto px-4 pt-1 pb-2">
         <section className="relative h-44 sm:h-48 rounded-[26px] overflow-hidden bg-[#3B3B1A] shadow-md shadow-[#3B3B1A]/15">
           <AnimatePresence mode="wait">
             <motion.img
@@ -191,7 +207,6 @@ function MenuPageContent() {
             />
           </AnimatePresence>
 
-          {/* Gradasi lembut agar teks tetap kontras */}
           <div className="absolute inset-0 bg-gradient-to-r from-[#3B3B1A]/95 via-[#3B3B1A]/75 to-[#3B3B1A]/15" />
 
           <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-between">
@@ -216,7 +231,6 @@ function MenuPageContent() {
               </motion.div>
             </AnimatePresence>
 
-            {/* Slide Dots Indicator */}
             <div className="flex items-center gap-1.5">
               {HERO_SLIDES.map((slide, idx) => (
                 <button
@@ -233,73 +247,98 @@ function MenuPageContent() {
             </div>
           </div>
         </section>
+      </div>
 
-        {/* Search Bar dengan Animasi Dual-Line Stroke Berjalan */}
-        <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-[-200%] animate-dual-stroke"
-            style={{
-              background:
-                'conic-gradient(from 0deg, transparent 0deg 55deg, #8A784E 75deg, #3B3B1A 115deg, transparent 135deg 235deg, #8A784E 255deg, #3B3B1A 295deg, transparent 315deg 360deg)',
-            }}
-          />
-          <div className="relative bg-white rounded-[14px] flex items-center">
-            <Search className="w-4 h-4 text-[#8A784E] ml-3.5 shrink-0" strokeWidth={1.9} />
-            <input
-              type="text"
-              placeholder="Cari kopi atau makanan..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-2.5 pr-4 py-3 bg-transparent text-xs sm:text-sm text-[#3B3B1A] placeholder:text-[#3B3B1A]/40 focus:outline-none"
+      {/* Sentinel Deteksi Sticky */}
+      <div ref={sentinelRef} className="h-px w-full pointer-events-none" />
+
+      {/* Search Bar & Kategori Otomatis Sticky Saat Nyentuh Ujung Atas */}
+      <div
+        className={`sticky top-0 z-30 w-full transition-all duration-200 ${
+          isStickyPinned
+            ? 'bg-[#F6F9EC]/92 backdrop-blur-xl shadow-[0_10px_24px_-12px_rgba(59,59,26,0.2)]'
+            : 'bg-[#F6F9EC]'
+        }`}
+      >
+        <div className="max-w-lg mx-auto px-4 pt-2.5 pb-3.5 space-y-3.5">
+          {/* Search Bar dengan Animasi Dual-Line Stroke Berjalan */}
+          <div className="relative rounded-2xl p-[2px] overflow-hidden bg-[#AEC8A4]/35 shadow-2xs">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[-200%] animate-dual-stroke"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, transparent 0deg 55deg, #8A784E 75deg, #3B3B1A 115deg, transparent 135deg 235deg, #8A784E 255deg, #3B3B1A 295deg, transparent 315deg 360deg)',
+              }}
             />
+            <div className="relative bg-white rounded-[14px] flex items-center">
+              <Search className="w-4 h-4 text-[#8A784E] ml-3.5 shrink-0" strokeWidth={1.9} />
+              <input
+                type="text"
+                placeholder="Cari kopi atau makanan..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-2.5 pr-4 py-3 bg-transparent text-xs sm:text-sm text-[#3B3B1A] placeholder:text-[#3B3B1A]/40 focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
 
-        {/* Kategori Lingkaran + Judul Kecil */}
-        <div className="flex items-center justify-center gap-7 pt-0.5">
-          {CATEGORIES.map(({ name, icon: Icon }) => {
-            const active = selectedCategory === name;
-            return (
-              <motion.button
-                key={name}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setSelectedCategory(name)}
-                className="flex flex-col items-center gap-1.5 cursor-pointer group"
-              >
-                <div
-                  className={`relative w-14 h-14 rounded-full flex items-center justify-center transition-colors ${
-                    active
-                      ? 'text-[#E7EFC7] shadow-md shadow-[#3B3B1A]/20'
-                      : 'bg-white text-[#3B3B1A] group-hover:bg-[#E7EFC7]'
-                  }`}
+          {/* Kategori Lingkaran + Judul Kecil */}
+          <div className="flex items-center justify-center gap-7">
+            {CATEGORIES.map(({ name, icon: Icon }) => {
+              const active = selectedCategory === name;
+              return (
+                <motion.button
+                  key={name}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.91 }}
+                  onClick={() => setSelectedCategory(name)}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer group"
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="activeCircleCategory"
-                      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                      className="absolute inset-0 bg-[#3B3B1A] rounded-full"
-                    />
-                  )}
-                  <Icon className="w-5 h-5 relative z-10" strokeWidth={1.85} />
-                </div>
-                <span
-                  className={`text-[11px] tracking-tight transition-colors ${
-                    active
-                      ? 'font-extrabold text-[#3B3B1A]'
-                      : 'font-semibold text-[#8A784E]'
-                  }`}
-                >
-                  {name}
-                </span>
-              </motion.button>
-            );
-          })}
+                  <div
+                    className={`relative w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-colors ${
+                      active
+                        ? 'text-[#E7EFC7] shadow-md shadow-[#3B3B1A]/20'
+                        : 'bg-white text-[#3B3B1A] group-hover:bg-[#E7EFC7]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="activeCircleCategory"
+                        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                        className="absolute inset-0 bg-[#3B3B1A] rounded-full"
+                      />
+                    )}
+                    <Icon className="w-5 h-5 relative z-10" strokeWidth={1.85} />
+                  </div>
+                  <span
+                    className={`text-[11px] tracking-tight transition-colors ${
+                      active
+                        ? 'font-extrabold text-[#3B3B1A]'
+                        : 'font-semibold text-[#8A784E]'
+                    }`}
+                  >
+                    {name}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Section Card Menu Hijau Gelap (#3B3B1A) Sudut Atas Membulat */}
-      <section className="max-w-lg w-full mx-auto flex-1 bg-[#3B3B1A] rounded-t-[32px] px-4 pt-4 pb-28">
+      {/* Section Card Menu Hijau Gelap (#3B3B1A) dengan Animasi Interaktif */}
+      <motion.section
+        initial={{ opacity: 0, y: 22 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-lg w-full mx-auto flex-1 bg-[#3B3B1A] rounded-t-[32px] px-4 pt-3.5 pb-28 shadow-[0_-8px_30px_-10px_rgba(59,59,26,0.25)]"
+      >
+        {/* Top Sheet Handle Accent */}
+        <div className="flex justify-center mb-3.5">
+          <div className="w-10 h-1 rounded-full bg-[#AEC8A4]/30" />
+        </div>
+
         {loading ? (
           <div className="grid grid-cols-2 gap-3.5">
             {Array.from({ length: 4 }).map((_, idx) => (
@@ -316,9 +355,11 @@ function MenuPageContent() {
           </div>
         ) : filteredMenus.length > 0 ? (
           <motion.div layout className="grid grid-cols-2 gap-3.5">
-            {filteredMenus.map((menu, index) => (
-              <MenuCard key={menu.id} menu={menu} index={index} />
-            ))}
+            <AnimatePresence mode="popLayout">
+              {filteredMenus.map((menu, index) => (
+                <MenuCard key={menu.id} menu={menu} index={index} />
+              ))}
+            </AnimatePresence>
           </motion.div>
         ) : (
           <motion.div
@@ -331,7 +372,7 @@ function MenuPageContent() {
             </p>
           </motion.div>
         )}
-      </section>
+      </motion.section>
 
       {/* Drawer Keranjang & Bypass Bayar */}
       <CartDrawer />
