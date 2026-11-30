@@ -37,13 +37,13 @@ function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 function OrderTrackingSkeleton() {
   return (
-    <main className="min-h-screen bg-[#F6F9EC] p-4">
-      <div className="max-w-md mx-auto space-y-3.5">
+    <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
+      <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] p-4 space-y-3.5">
         <div className="h-12 bg-white rounded-2xl animate-pulse" />
         <div className="h-24 bg-white rounded-3xl animate-pulse" />
         <div className="h-56 bg-white rounded-3xl animate-pulse" />
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
@@ -103,26 +103,35 @@ function OrderTrackingContent() {
 
   if (!order) {
     return (
-      <main className="min-h-screen bg-[#F6F9EC] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-6 text-center max-w-sm w-full">
-          <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
-          <button
-            onClick={() => router.push('/')}
-            className="mt-4 bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
-          >
-            Kembali ke Menu
-          </button>
-        </div>
-      </main>
+      <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
+        <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 text-center w-full">
+            <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
+            <button
+              onClick={() => router.push('/')}
+              className="mt-4 bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+            >
+              Kembali ke Menu
+            </button>
+          </div>
+        </main>
+      </div>
     );
   }
 
   const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
 
   return (
-    <main className="min-h-screen bg-[#F6F9EC] pb-10">
-      <div className="max-w-md mx-auto">
-        <header className="sticky top-0 z-30 bg-[#F6F9EC]/90 backdrop-blur-md px-4 py-3 flex items-center justify-between">
+    <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
+      <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] sm:shadow-[0_24px_65px_-15px_rgba(59,59,26,0.35)] flex flex-col relative overflow-x-clip pb-10">
+        {/* Dynamic Island Accent (Desktop Preview) */}
+        <div className="hidden sm:flex justify-center pt-2.5 pb-0.5 bg-[#F6F9EC]">
+          <div className="w-26 h-6 bg-[#1C1C0D] rounded-full flex items-center justify-end px-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#3B3B1A] ring-1 ring-[#8A784E]/40" />
+          </div>
+        </div>
+
+        <header className="sticky top-0 z-30 bg-[#F6F9EC]/85 backdrop-blur-xl px-4 py-3 flex items-center justify-between">
           <motion.button
             whileTap={{ scale: 0.94 }}
             onClick={() => router.push(`/?meja=${order.table_number}`)}
@@ -134,7 +143,7 @@ function OrderTrackingContent() {
 
           <div
             title={`Nomor Meja ${order.table_number}`}
-            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3 py-1 rounded-full"
+            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3 py-1.5 rounded-full"
           >
             <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
             <span className="text-xs font-extrabold tabular-nums">
@@ -143,7 +152,7 @@ function OrderTrackingContent() {
           </div>
         </header>
 
-        <div className="p-4 space-y-3.5">
+        <div className="p-4 space-y-3.5 flex-1">
           {/* Progress Bar Minimalis */}
           <OrderProgressBar status={order.status} />
 
@@ -207,7 +216,6 @@ function OrderTrackingContent() {
           {/* Tombol Cetak Resi PDF & Pesan Lagi */}
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <motion.button
-              whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => downloadReceiptPdf(order)}
               className="bg-[#3B3B1A] hover:bg-[#2B2B12] text-[#E7EFC7] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm cursor-pointer"
@@ -217,7 +225,6 @@ function OrderTrackingContent() {
             </motion.button>
 
             <motion.button
-              whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => router.push(`/?meja=${order.table_number}`)}
               className="bg-white hover:bg-[#E7EFC7] text-[#3B3B1A] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
@@ -227,8 +234,8 @@ function OrderTrackingContent() {
             </motion.button>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 

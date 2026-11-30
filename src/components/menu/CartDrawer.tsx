@@ -80,7 +80,7 @@ export default function CartDrawer() {
 
   return (
     <>
-      {/* Slim Floating Cart Bar (Kontras di atas latar hijau gelap) */}
+      {/* iOS-Style Floating Cart Bar */}
       <AnimatePresence>
         {totalItems > 0 && (
           <motion.div
@@ -88,18 +88,17 @@ export default function CartDrawer() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-            className="fixed bottom-4 inset-x-0 z-40 px-4"
+            className="fixed bottom-5 inset-x-0 z-40 px-4 pointer-events-none"
           >
-            <div className="max-w-md mx-auto">
+            <div className="max-w-[398px] mx-auto pointer-events-auto">
               <motion.button
                 key={totalItems}
                 initial={{ scale: 0.97 }}
                 animate={{ scale: 1 }}
-                whileHover={{ scale: 1.015 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                 onClick={() => setIsOpen(true)}
-                className="w-full bg-[#E7EFC7] hover:bg-[#DCE7B2] text-[#3B3B1A] rounded-2xl p-2.5 pl-3.5 shadow-xl shadow-black/30 flex items-center justify-between cursor-pointer"
+                className="w-full bg-[#E7EFC7] hover:bg-[#DCE7B2] text-[#3B3B1A] rounded-[22px] p-2.5 pl-3.5 shadow-xl shadow-black/30 flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-3">
                   <div className="bg-[#3B3B1A] p-2 rounded-xl relative">
@@ -113,11 +112,11 @@ export default function CartDrawer() {
                       {totalItems}
                     </motion.span>
                   </div>
-                  <p className="font-extrabold text-sm sm:text-base text-[#3B3B1A] tabular-nums tracking-tight">
+                  <p className="font-extrabold text-[15px] text-[#3B3B1A] tabular-nums tracking-tight">
                     Rp {formatPrice(totalPrice)}
                   </p>
                 </div>
-                <span className="font-extrabold text-xs bg-[#3B3B1A] text-[#E7EFC7] px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                <span className="font-extrabold text-xs bg-[#3B3B1A] text-[#E7EFC7] px-3.5 py-2 rounded-2xl flex items-center gap-1.5">
                   <span>Bayar</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -127,23 +126,28 @@ export default function CartDrawer() {
         )}
       </AnimatePresence>
 
-      {/* Bottom Sheet Drawer */}
+      {/* iOS Bottom Sheet Drawer */}
       <AnimatePresence>
         {isOpen && totalItems > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#3B3B1A]/60 backdrop-blur-xs p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#3B3B1A]/60 backdrop-blur-xs"
           >
             <motion.div
-              initial={{ y: '100%', opacity: 0.5 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-              className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+              className="bg-white w-full max-w-[430px] rounded-t-[32px] max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl"
             >
-              <div className="p-4 border-b border-[#E7EFC7] flex items-center justify-between">
+              {/* iOS Sheet Handle */}
+              <div className="pt-2.5 pb-1 flex justify-center">
+                <div className="w-10 h-1 bg-[#AEC8A4]/70 rounded-full" />
+              </div>
+
+              <div className="px-5 py-3 border-b border-[#E7EFC7] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h2 className="font-extrabold text-[#3B3B1A] text-base tracking-tight">
                     Pesanan
@@ -155,7 +159,7 @@ export default function CartDrawer() {
                 <motion.button
                   whileTap={{ scale: 0.88 }}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-full bg-[#E7EFC7]/70 text-[#3B3B1A] hover:bg-[#AEC8A4]/50 cursor-pointer"
+                  className="p-1.5 rounded-full bg-[#F6F9EC] text-[#3B3B1A] hover:bg-[#E7EFC7] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </motion.button>
@@ -168,11 +172,11 @@ export default function CartDrawer() {
                       <motion.div
                         key={item.id}
                         layout
-                        initial={{ opacity: 0, x: -12 }}
+                        initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 20, height: 0 }}
+                        exit={{ opacity: 0, x: 16, height: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="flex items-center justify-between gap-2.5 bg-[#F6F9EC] p-2 rounded-2xl"
+                        className="flex items-center justify-between gap-2.5 bg-[#F6F9EC] p-2.5 rounded-2xl"
                       >
                         <img
                           src={
@@ -180,7 +184,7 @@ export default function CartDrawer() {
                             'https://placehold.co/200x200/E7EFC7/3B3B1A?text=Coffee+Day'
                           }
                           alt={item.name}
-                          className="w-11 h-11 rounded-xl object-cover bg-[#E7EFC7] shrink-0"
+                          className="w-12 h-12 rounded-xl object-cover bg-[#E7EFC7] shrink-0"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-xs text-[#3B3B1A] truncate">
@@ -190,13 +194,13 @@ export default function CartDrawer() {
                             Rp {formatPrice(item.price * item.quantity)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1.5 bg-white px-1.5 py-1 rounded-xl shrink-0">
+                        <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-xl shrink-0">
                           <motion.button
                             whileTap={{ scale: 0.8 }}
                             onClick={() => decreaseItem(item.id)}
                             className="text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-3.5 h-3.5" />
                           </motion.button>
                           <span className="text-xs font-extrabold text-[#3B3B1A] tabular-nums min-w-[16px] text-center">
                             {item.quantity}
@@ -206,7 +210,7 @@ export default function CartDrawer() {
                             onClick={() => addItem(item)}
                             className="text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
                           </motion.button>
                         </div>
                       </motion.div>
@@ -220,7 +224,7 @@ export default function CartDrawer() {
                     placeholder="Nama pemesan (opsional)"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-[#F6F9EC] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40 text-[#3B3B1A] placeholder:text-[#3B3B1A]/40"
+                    className="w-full px-3.5 py-3 text-xs bg-[#F6F9EC] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40 text-[#3B3B1A] placeholder:text-[#3B3B1A]/40"
                   />
                 </div>
 
@@ -230,7 +234,7 @@ export default function CartDrawer() {
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => setPaymentMethod('QRIS Instant')}
-                      className={`p-2.5 rounded-xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      className={`p-3 rounded-2xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
                         paymentMethod === 'QRIS Instant'
                           ? 'bg-[#E7EFC7] text-[#3B3B1A]'
                           : 'bg-[#F6F9EC] text-[#3B3B1A]/70'
@@ -244,7 +248,7 @@ export default function CartDrawer() {
                       whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => setPaymentMethod('Tunai Kasir')}
-                      className={`p-2.5 rounded-xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      className={`p-3 rounded-2xl text-left flex items-center gap-2 transition-colors cursor-pointer ${
                         paymentMethod === 'Tunai Kasir'
                           ? 'bg-[#E7EFC7] text-[#3B3B1A]'
                           : 'bg-[#F6F9EC] text-[#3B3B1A]/70'
@@ -259,9 +263,9 @@ export default function CartDrawer() {
                     <motion.div
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="p-2.5 bg-[#F6F9EC] rounded-xl flex items-center gap-2.5"
+                      className="p-3 bg-[#F6F9EC] rounded-2xl flex items-center gap-2.5"
                     >
-                      <div className="bg-white p-1.5 rounded-lg shrink-0">
+                      <div className="bg-white p-1.5 rounded-xl shrink-0">
                         <QrCode className="w-8 h-8 text-[#3B3B1A]" />
                       </div>
                       <p className="text-[11px] text-[#3B3B1A]/75 leading-snug">
@@ -272,19 +276,18 @@ export default function CartDrawer() {
                 </div>
               </div>
 
-              <div className="p-4 border-t border-[#E7EFC7] bg-white">
-                <div className="flex items-center justify-between mb-2.5 text-sm">
+              <div className="p-4 pb-6 border-t border-[#E7EFC7] bg-white">
+                <div className="flex items-center justify-between mb-3 text-sm">
                   <span className="text-[#3B3B1A]/70 font-medium text-xs">Total</span>
                   <span className="font-extrabold text-[#3B3B1A] text-base tabular-nums">
                     Rp {formatPrice(totalPrice)}
                   </span>
                 </div>
                 <motion.button
-                  whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleBypassCheckout}
                   disabled={isSubmitting}
-                  className="w-full bg-[#8A784E] hover:bg-[#3B3B1A] disabled:bg-[#AEC8A4] text-white font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full bg-[#3B3B1A] hover:bg-[#2A2A12] disabled:bg-[#AEC8A4] text-[#E7EFC7] font-bold text-sm py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
