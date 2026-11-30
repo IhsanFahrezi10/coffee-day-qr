@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -25,7 +25,7 @@ const STEPS = [
   { key: 'ready', label: 'Diantar', icon: UtensilsCrossed },
 ];
 
-export default function OrderStatusPage() {
+function OrderStatusContent() {
   const params = useParams();
   const orderId = params?.id as string;
 
@@ -257,7 +257,6 @@ export default function OrderStatusPage() {
           </div>
         </motion.section>
 
-        {/* Ringkasan Struk */}
         <motion.section
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -310,7 +309,6 @@ export default function OrderStatusPage() {
           </div>
         </motion.section>
 
-        {/* Form Masukan & Rate Bintang */}
         <motion.section
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -400,5 +398,22 @@ export default function OrderStatusPage() {
         </motion.section>
       </div>
     </main>
+  );
+}
+
+export default function OrderStatusPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-6">
+          <div className="flex items-center gap-2 text-[#3B3B1A] text-xs font-bold">
+            <Clock className="w-4 h-4 text-[#8A784E]" />
+            <span>Memuat pesanan...</span>
+          </div>
+        </main>
+      }
+    >
+      <OrderStatusContent />
+    </Suspense>
   );
 }
