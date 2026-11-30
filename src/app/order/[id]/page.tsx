@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Order } from '@/types';
+import BrandLogo from '@/components/ui/BrandLogo';
 
 function IconCheckNode({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -104,6 +105,29 @@ function IconReorderCup({ className = 'w-4 h-4' }: { className?: string }) {
       <path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2" />
       <path d="M8.5 4.5h4" />
       <path d="M10.5 2.5v4" />
+    </svg>
+  );
+}
+
+function ReceiptSawtoothEdge({ flip = false }: { flip?: boolean }) {
+  const teeth = Array.from({ length: 24 });
+  return (
+    <svg
+      viewBox="0 0 480 12"
+      preserveAspectRatio="none"
+      className={`w-full h-3 block text-white ${flip ? 'rotate-180' : ''}`}
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d={
+          'M0,12 ' +
+          teeth
+            .map((_, i) => `L${i * 20 + 10},0 L${(i + 1) * 20},12`)
+            .join(' ') +
+          ' Z'
+        }
+      />
     </svg>
   );
 }
@@ -211,16 +235,26 @@ function OrderStatusContent() {
   const formatPrice = (price: number) =>
     new Intl.NumberFormat('id-ID').format(price);
 
+  const formatOrderTime = (isoDate?: string) => {
+    const date = isoDate ? new Date(isoDate) : new Date();
+    return date.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
   const handleDownloadReceipt = () => {
     if (!order) return;
     setDownloadingReceipt(true);
 
     try {
-      const width = 640;
-      const baseHeight = 520;
-      const itemHeight = 42;
-      const noteExtra = orderNote ? 56 : 0;
-      const height = baseHeight + order.items.length * itemHeight + noteExtra;
+      const width = 560;
+      const itemRowHeight = 56;
+      const noteHeight = orderNote ? 52 : 0;
+      const height = 560 + order.items.length * itemRowHeight + noteHeight;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -228,104 +262,236 @@ function OrderStatusContent() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
+      const padX = 44;
+      const paperX = 24;
+      const paperW = width - paperX * 2;
+      const paperTop = 28;
+      const paperBottom = height - 28;
+      const toothW = 16;
+      const toothH = 8;
+
+      // Outer background
       ctx.fillStyle = '#F6F9EC';
       ctx.fillRect(0, 0, width, height);
 
-      ctx.fillStyle = '#3B3B1A';
-      ctx.beginPath();
-      ctx.roundRect(32, 32, width - 64, 136, 24);
-      ctx.fill();
-
-      ctx.fillStyle = '#E7EFC7';
-      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-      ctx.fillText('COFFEE DAY.', 58, 84);
-
-      ctx.fillStyle = '#AEC8A4';
-      ctx.font = '14px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Jl. Sultan Hasanuddin No.9, Kota Binjai', 58, 112);
-      ctx.fillText(
-        `Resi #${order.id.slice(0, 8).toUpperCase()}  •  Meja #${order.table_number}`,
-        58,
-        138
-      );
-
-      const bodyTop = 188;
-      const bodyHeight = height - bodyTop - 36;
+      // Thermal receipt paper with serrated top & bottom edges
+      ctx.save();
+      ctx.shadowColor = 'rgba(59, 59, 26, 0.14)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.roundRect(32, bodyTop, width - 64, bodyHeight, 24);
+      ctx.moveTo(paperX, paperTop + toothH);
+
+      for (let x = paperX; x < paperX + paperW; x += toothW) {
+        const nextX = Math.min(x + toothW, paperX + paperW);
+        const midX = (x + nextX) / 2;
+        ctx.lineTo(midX, paperTop);
+        ctx.lineTo(nextX, paperTop + toothH);
+      }
+
+      ctx.lineTo(paperX + paperW, paperBottom - toothH);
+
+      for (let x = paperX + paperW; x > paperX; x -= toothW) {
+        const prevX = Math.max(x - toothW, paperX);
+        const midX = (x + prevX) / 2;
+        ctx.lineTo(midX, paperBottom);
+        ctx.lineTo(prevX, paperBottom - toothH);
+      }
+
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
 
-      let y = bodyTop + 44;
+      const drawDashedLine = (yPos: number) => {
+        ctx.save();
+        ctx.strokeStyle = '#C9D3B8';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(padX, yPos);
+        ctx.lineTo(width - padX, yPos);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Logo (use rendered BrandLogo img if available, otherwise draw emblem)
+      const logoCenterX = width / 2;
+      const logoTopY = 54;
+      const renderedLogoImg = document.querySelector(
+        '#receipt-brand-logo img'
+      ) as HTMLImageElement | null;
+
+      if (
+        renderedLogoImg &&
+        renderedLogoImg.complete &&
+        renderedLogoImg.naturalWidth > 0
+      ) {
+        ctx.drawImage(renderedLogoImg, logoCenterX - 28, logoTopY, 56, 56);
+      } else {
+        ctx.fillStyle = '#3B3B1A';
+        ctx.beginPath();
+        ctx.arc(logoCenterX, logoTopY + 28, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#E7EFC7';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(logoCenterX - 11, logoTopY + 20, 20, 15, 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(logoCenterX + 11, logoTopY + 27, 4, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+      }
+
+      // Cafe Name & Address
+      let y = 136;
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#3B3B1A';
-      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`Pemesan: ${order.customer_name}`, 58, y);
-
-      ctx.fillStyle = '#8A784E';
-      ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(order.payment_method, width - 58, y);
-      ctx.textAlign = 'left';
+      ctx.font = '900 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('COFFEE DAY.', logoCenterX, y);
 
       y += 22;
-      ctx.strokeStyle = '#E7EFC7';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(58, y);
-      ctx.lineTo(width - 58, y);
-      ctx.stroke();
+      ctx.fillStyle = '#6B6B47';
+      ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Jl. Sultan Hasanuddin No.9, Kec. Binjai Kota', logoCenterX, y);
 
-      y += 34;
-      order.items.forEach((item) => {
-        ctx.fillStyle = '#3B3B1A';
-        ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`${item.quantity}x  ${item.name}`, 58, y);
+      y += 17;
+      ctx.fillText('Kota Binjai, Sumatera Utara 20741', logoCenterX, y);
+
+      y += 22;
+      drawDashedLine(y);
+
+      // Receipt Metadata
+      const orderCode = `#${order.id.slice(0, 8).toUpperCase()}`;
+      const metaRows: [string, string][] = [
+        ['Kode Pesanan', orderCode],
+        ['Nomor Meja', `Meja #${order.table_number}`],
+        ['Nama Pemesan', order.customer_name],
+        ['Waktu', formatOrderTime(order.created_at)],
+        ['Pembayaran', order.payment_method],
+      ];
+
+      y += 24;
+      metaRows.forEach(([label, val]) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#6B6B47';
+        ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+        ctx.fillText(label, padX, y);
 
         ctx.textAlign = 'right';
+        ctx.fillStyle = '#3B3B1A';
+        ctx.font =
+          label === 'Kode Pesanan'
+            ? 'bold 13px ui-monospace, SFMono-Regular, monospace'
+            : 'bold 13px system-ui, -apple-system, sans-serif';
+        ctx.fillText(val, width - padX, y);
+        y += 24;
+      });
+
+      y += 4;
+      drawDashedLine(y);
+
+      // Items Header
+      y += 22;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8A784E';
+      ctx.font = '800 11px system-ui, -apple-system, sans-serif';
+      ctx.fillText('RINCIAN PESANAN', padX, y);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('SUBTOTAL', width - padX, y);
+
+      y += 26;
+      order.items.forEach((item) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#3B3B1A';
+        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        const displayName =
+          item.name.length > 30 ? `${item.name.slice(0, 29)}…` : item.name;
+        ctx.fillText(displayName, padX, y);
+
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
         ctx.fillText(
           `Rp ${formatPrice(item.price * item.quantity)}`,
-          width - 58,
+          width - padX,
           y
         );
+
+        y += 19;
         ctx.textAlign = 'left';
-        y += itemHeight;
+        ctx.fillStyle = '#6B6B47';
+        ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+        ctx.fillText(
+          `${item.quantity} x Rp ${formatPrice(item.price)}`,
+          padX,
+          y
+        );
+
+        y += 33;
       });
 
       if (orderNote) {
-        y += 4;
+        ctx.textAlign = 'left';
         ctx.fillStyle = '#8A784E';
-        ctx.font = 'italic 14px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`Catatan: ${orderNote.slice(0, 58)}`, 58, y);
-        y += 34;
+        ctx.font = 'italic 12px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`Catatan: ${orderNote.slice(0, 56)}`, padX, y);
+        y += 28;
       }
 
-      ctx.strokeStyle = '#E7EFC7';
-      ctx.beginPath();
-      ctx.moveTo(58, y);
-      ctx.lineTo(width - 58, y);
-      ctx.stroke();
+      drawDashedLine(y);
 
-      y += 40;
-      ctx.fillStyle = '#3B3B1A';
-      ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Total Pembayaran', 58, y);
+      // Total Section
+      const totalQty = order.items.reduce((acc, it) => acc + it.quantity, 0);
+      y += 26;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#6B6B47';
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Total Item (${totalQty} item)`, padX, y);
 
       ctx.textAlign = 'right';
-      ctx.font = 'bold 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`Rp ${formatPrice(order.total_price)}`, width - 58, y);
-      ctx.textAlign = 'left';
+      ctx.fillStyle = '#3B3B1A';
+      ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Rp ${formatPrice(order.total_price)}`, width - padX, y);
 
-      y += 42;
+      y += 30;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#3B3B1A';
+      ctx.font = '900 17px system-ui, -apple-system, sans-serif';
+      ctx.fillText('TOTAL BAYAR', padX, y);
+
+      ctx.textAlign = 'right';
+      ctx.font = '900 21px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Rp ${formatPrice(order.total_price)}`, width - padX, y);
+
+      y += 24;
+      drawDashedLine(y);
+
+      // Barcode lines + Thank You Greeting
+      y += 22;
+      const barcodePattern = [3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 2, 1, 2, 3, 1, 2];
+      const totalBarW = barcodePattern.reduce((a, b) => a + b + 2, 0);
+      let barX = (width - totalBarW) / 2;
+      ctx.fillStyle = '#3B3B1A';
+      barcodePattern.forEach((w) => {
+        ctx.fillRect(barX, y, w, 24);
+        barX += w + 2;
+      });
+
+      y += 46;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#3B3B1A';
+      ctx.font = '800 14px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Terima kasih, datang kembali!', logoCenterX, y);
+
+      y += 18;
       ctx.fillStyle = '#8A784E';
-      ctx.font = '13px system-ui, -apple-system, sans-serif';
-      ctx.fillText(
-        `Dicetak: ${new Date().toLocaleString('id-ID')}  •  Terima kasih!`,
-        58,
-        y
-      );
+      ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Simpan resi ini sebagai bukti pesanan Anda', logoCenterX, y);
 
       const link = document.createElement('a');
-      link.download = `Resi-CoffeeDay-${order.id.slice(0, 6)}.png`;
+      link.download = `Struk-CoffeeDay-${order.id.slice(0, 6).toUpperCase()}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } finally {
@@ -402,6 +568,8 @@ function OrderStatusContent() {
     statusStr === 'paid' ? 0 : statusStr === 'ready' ? 2 : 1;
   const trackFillPercent = (currentStepIndex / (STEPS.length - 1)) * 100;
   const activeStarValue = hoverRating || rating;
+  const orderCode = `#${order.id.slice(0, 8).toUpperCase()}`;
+  const totalQty = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <main className="min-h-[100dvh] bg-[#F6F9EC] pb-28">
@@ -425,7 +593,7 @@ function OrderStatusContent() {
         </div>
       </header>
 
-      <div className="max-w-lg mx-auto px-4 space-y-4">
+      <div className="max-w-lg mx-auto px-4 space-y-5">
         {/* Progress Bar dengan Badge Diterima, Dimasak, dan Selesai langsung di Jalur Bar */}
         <motion.section
           initial={{ opacity: 0, y: 16 }}
@@ -450,13 +618,11 @@ function OrderStatusContent() {
             </div>
 
             <span className="text-[11px] font-mono font-semibold bg-white/10 text-[#E7EFC7] px-2.5 py-1 rounded-lg tracking-wider shrink-0">
-              #{order.id.slice(0, 6).toUpperCase()}
+              {orderCode}
             </span>
           </div>
 
-          {/* Rel Progress Bar + 3 Badge Terpasang Langsung di Tengah Rel */}
           <div className="relative pt-1 pb-0.5">
-            {/* Base Track tepat di garis tengah lingkaran badge (top-[26px]) */}
             <div
               aria-hidden="true"
               className="absolute left-[16.66%] right-[16.66%] top-[26px] h-[3px] bg-white/15 rounded-full overflow-hidden"
@@ -469,7 +635,6 @@ function OrderStatusContent() {
               />
             </div>
 
-            {/* 3 Badge Node di atas rel */}
             <div className="relative z-10 grid grid-cols-3">
               {STEPS.map((step, idx) => {
                 const { Icon } = step;
@@ -521,68 +686,166 @@ function OrderStatusContent() {
           </div>
         </motion.section>
 
-        {/* Struk Digital Bergaya Editorial Ticket */}
+        {/* Layout Struk Belanja (Thermal Receipt) */}
         <motion.section
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.38, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="bg-white rounded-[26px] p-5 shadow-xs space-y-4 border border-[#E7EFC7]"
+          className="drop-shadow-[0_10px_24px_rgba(59,59,26,0.09)]"
         >
-          <div className="flex items-center justify-between border-b border-dashed border-[#AEC8A4]/50 pb-3.5">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A784E] block">
-                Pemesan
-              </span>
-              <h2 className="font-black text-[#3B3B1A] text-base tracking-[-0.02em] mt-0.5">
-                {order.customer_name}
-              </h2>
-            </div>
-            <span className="text-[11px] font-extrabold bg-[#F6F9EC] text-[#3B3B1A] border border-[#E7EFC7] px-3 py-1 rounded-full tracking-tight">
-              {order.payment_method}
-            </span>
-          </div>
+          {/* Gerigi Kertas Struk Atas */}
+          <ReceiptSawtoothEdge />
 
-          <div className="space-y-2.5">
-            {order.items.map((item, idx) => (
-              <motion.div
-                key={`${item.id}-${idx}`}
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.12 + idx * 0.04 }}
-                className="flex items-baseline justify-between gap-3 text-xs sm:text-sm"
+          <div className="bg-white px-5 sm:px-6 py-5 space-y-4">
+            {/* Header Struk: Logo & Nama Cafe */}
+            <div className="flex flex-col items-center text-center space-y-1.5">
+              <div
+                id="receipt-brand-logo"
+                className="w-12 h-12 rounded-2xl bg-[#F6F9EC] border border-[#E7EFC7] flex items-center justify-center p-1.5"
               >
-                <span className="text-[#3B3B1A] leading-snug">
-                  <span className="inline-block min-w-[24px] font-black text-[#8A784E] tabular-nums">
-                    {item.quantity}×
-                  </span>
-                  <span className="font-semibold tracking-[-0.01em]">
-                    {item.name}
-                  </span>
-                </span>
-                <span className="font-bold text-[#3B3B1A] tabular-nums shrink-0">
-                  Rp {formatPrice(item.price * item.quantity)}
-                </span>
-              </motion.div>
-            ))}
-          </div>
-
-          {orderNote && (
-            <div className="bg-[#F6F9EC] rounded-2xl px-3.5 py-2.5 text-xs text-[#3B3B1A]">
-              <span className="font-extrabold text-[#8A784E] uppercase tracking-wider text-[10px] mr-1.5">
-                Catatan
-              </span>
-              <span className="font-medium">{orderNote}</span>
+                <BrandLogo className="w-9 h-9 object-contain" />
+              </div>
+              <div className="pt-0.5">
+                <h2 className="font-black text-[#3B3B1A] text-lg tracking-[-0.025em] leading-none">
+                  COFFEE DAY<span className="text-[#8A784E]">.</span>
+                </h2>
+                <p className="text-[11px] text-[#3B3B1A]/65 mt-1 leading-snug max-w-[260px] mx-auto">
+                  Jl. Sultan Hasanuddin No.9, Kec. Binjai Kota, Kota Binjai, Sumatera Utara 20741
+                </p>
+              </div>
             </div>
-          )}
 
-          <div className="pt-3.5 border-t border-dashed border-[#AEC8A4]/50 flex items-baseline justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#3B3B1A]/60">
-              Total Bayar
-            </span>
-            <span className="font-black text-[#3B3B1A] text-lg sm:text-xl tabular-nums tracking-[-0.025em]">
-              Rp {formatPrice(order.total_price)}
-            </span>
+            <div className="border-t border-dashed border-[#3B3B1A]/20" />
+
+            {/* Metadata Struk: Kode Pesanan, Nomor Meja, Nama Pemesan, Waktu, Pembayaran */}
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#3B3B1A]/60 font-medium">Kode Pesanan</span>
+                <span className="font-mono font-extrabold text-[#3B3B1A] tracking-wider">
+                  {orderCode}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#3B3B1A]/60 font-medium">Nomor Meja</span>
+                <span className="font-extrabold text-[#3B3B1A] tabular-nums">
+                  Meja #{order.table_number}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#3B3B1A]/60 font-medium">Nama Pemesan</span>
+                <span className="font-extrabold text-[#3B3B1A] text-right">
+                  {order.customer_name}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#3B3B1A]/60 font-medium">Waktu</span>
+                <span className="font-semibold text-[#3B3B1A]/85 tabular-nums">
+                  {formatOrderTime(order.created_at)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#3B3B1A]/60 font-medium">Pembayaran</span>
+                <span className="font-extrabold text-[#8A784E]">
+                  {order.payment_method}
+                </span>
+              </div>
+            </div>
+
+            <div className="border-t border-dashed border-[#3B3B1A]/20" />
+
+            {/* Seluruh Pesanan */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#8A784E]">
+                <span>Item Pesanan</span>
+                <span>Subtotal</span>
+              </div>
+
+              <div className="space-y-2.5">
+                {order.items.map((item, idx) => (
+                  <motion.div
+                    key={`${item.id}-${idx}`}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1 + idx * 0.03 }}
+                    className="flex items-start justify-between gap-3 text-xs sm:text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#3B3B1A] leading-snug tracking-[-0.01em]">
+                        {item.name}
+                      </p>
+                      <p className="text-[11px] text-[#3B3B1A]/60 tabular-nums mt-0.5">
+                        {item.quantity} × Rp {formatPrice(item.price)}
+                      </p>
+                    </div>
+                    <span className="font-extrabold text-[#3B3B1A] tabular-nums shrink-0">
+                      Rp {formatPrice(item.price * item.quantity)}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {orderNote && (
+              <div className="bg-[#F6F9EC] rounded-xl px-3 py-2 text-xs text-[#3B3B1A]">
+                <span className="font-extrabold text-[#8A784E] uppercase tracking-wider text-[10px] mr-1.5">
+                  Catatan:
+                </span>
+                <span className="font-medium">{orderNote}</span>
+              </div>
+            )}
+
+            <div className="border-t border-dashed border-[#3B3B1A]/20" />
+
+            {/* Ringkasan Total Struk */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-[#3B3B1A]/65">
+                <span>Total Item ({totalQty} item)</span>
+                <span className="font-semibold tabular-nums">
+                  Rp {formatPrice(order.total_price)}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between pt-1">
+                <span className="font-black text-xs uppercase tracking-[0.12em] text-[#3B3B1A]">
+                  Total Bayar
+                </span>
+                <span className="font-black text-[#3B3B1A] text-lg sm:text-xl tabular-nums tracking-[-0.025em]">
+                  Rp {formatPrice(order.total_price)}
+                </span>
+              </div>
+            </div>
+
+            <div className="border-t border-dashed border-[#3B3B1A]/20" />
+
+            {/* Barcode Struk & Sapaan Penutup */}
+            <div className="pt-1 flex flex-col items-center text-center space-y-2">
+              <div
+                aria-hidden="true"
+                className="flex items-center justify-center gap-[2px] h-6 opacity-80"
+              >
+                {[3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 2, 1, 2, 3, 1, 2].map(
+                  (w, idx) => (
+                    <span
+                      key={idx}
+                      style={{ width: `${w}px` }}
+                      className="h-full bg-[#3B3B1A] rounded-[0.5px]"
+                    />
+                  )
+                )}
+              </div>
+
+              <div className="space-y-0.5">
+                <p className="font-black text-xs sm:text-sm text-[#3B3B1A] tracking-[-0.015em]">
+                  Terima kasih, datang kembali!
+                </p>
+                <p className="text-[10px] font-medium text-[#8A784E]">
+                  Simpan resi ini sebagai bukti pesanan kamu
+                </p>
+              </div>
+            </div>
           </div>
+
+          {/* Gerigi Kertas Struk Bawah */}
+          <ReceiptSawtoothEdge flip />
         </motion.section>
 
         {/* Form Masukan & Rate Bintang */}
