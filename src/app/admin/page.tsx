@@ -23,7 +23,7 @@ import { generateQrMatrix } from '@/lib/qrGenerator';
 
 const DEFAULT_PRODUCTION_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
-  'https://coffee-day-qr.vercel.app';
+  'https://order-coffee-day.vercel.app';
 
 function resolvePublicBaseUrl(origin?: string): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
@@ -797,7 +797,7 @@ export default function CashierDashboardPage() {
                     type="text"
                     value={baseUrl}
                     onChange={(e) => setBaseUrl(e.target.value)}
-                    placeholder="https://coffee-day-qr.vercel.app"
+                    placeholder="https://order-coffee-day.vercel.app"
                     className="w-full h-10 px-3.5 bg-[#F6F9EC] rounded-xl text-xs font-mono font-semibold text-[#3B3B1A] focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40"
                   />
                   {isPreviewDomain && (
