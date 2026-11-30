@@ -132,6 +132,28 @@ function ReceiptSawtoothEdge({ flip = false }: { flip?: boolean }) {
   );
 }
 
+function wrapReceiptText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const word of words) {
+    const testLine = currentLine ? `${currentLine} ${word}` : word;
+    if (ctx.measureText(testLine).width <= maxWidth) {
+      currentLine = testLine;
+    } else {
+      if (currentLine) lines.push(currentLine);
+      currentLine = word;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+  return lines.length > 0 ? lines : [text];
+}
+
 const STEPS = [
   {
     key: 'paid',
@@ -246,68 +268,70 @@ function OrderStatusContent() {
     });
   };
 
-  const handleDownloadReceipt = () => {
+  const handleDownloadReceipt = async () => {
     if (!order) return;
     setDownloadingReceipt(true);
 
     try {
-      const width = 560;
-      const itemRowHeight = 56;
-      const noteHeight = orderNote ? 52 : 0;
-      const height = 560 + order.items.length * itemRowHeight + noteHeight;
+      // Render 3x Retina HD agar hasil struk tajam & jernih
+      const dpr = 3;
+      const width = 420;
+      const padX = 28;
+      const contentWidth = width - padX * 2;
+      const itemNameMaxWidth = contentWidth - 108;
+
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      if (!mCtx) return;
+
+      mCtx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+      const preparedItems = order.items.map((item) => {
+        const lines = wrapReceiptText(mCtx, item.name, itemNameMaxWidth);
+        return {
+          ...item,
+          lines,
+          blockHeight: lines.length * 17 + 22,
+        };
+      });
+
+      const itemsTotalHeight = preparedItems.reduce(
+        (sum, item) => sum + item.blockHeight,
+        0
+      );
+
+      mCtx.font = '500 11.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+      const noteLines = orderNote
+        ? wrapReceiptText(mCtx, `Catatan: ${orderNote}`, contentWidth)
+        : [];
+      const noteBlockHeight = noteLines.length > 0 ? noteLines.length * 15 + 14 : 0;
+
+      // Hitung tinggi pas sesuai isi struk
+      const height = 430 + itemsTotalHeight + noteBlockHeight;
 
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const padX = 44;
-      const paperX = 24;
-      const paperW = width - paperX * 2;
-      const paperTop = 28;
-      const paperBottom = height - 28;
-      const toothW = 16;
-      const toothH = 8;
+      ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-      // Outer background
-      ctx.fillStyle = '#F6F9EC';
+      // Kertas struk belanja putih bersih full-bleed
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      // Thermal receipt paper with serrated top & bottom edges
-      ctx.save();
-      ctx.shadowColor = 'rgba(59, 59, 26, 0.14)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 6;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.moveTo(paperX, paperTop + toothH);
+      // Bingkai tipis kertas struk di pinggir
+      ctx.strokeStyle = '#E5E7EB';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 
-      for (let x = paperX; x < paperX + paperW; x += toothW) {
-        const nextX = Math.min(x + toothW, paperX + paperW);
-        const midX = (x + nextX) / 2;
-        ctx.lineTo(midX, paperTop);
-        ctx.lineTo(nextX, paperTop + toothH);
-      }
-
-      ctx.lineTo(paperX + paperW, paperBottom - toothH);
-
-      for (let x = paperX + paperW; x > paperX; x -= toothW) {
-        const prevX = Math.max(x - toothW, paperX);
-        const midX = (x + prevX) / 2;
-        ctx.lineTo(midX, paperBottom);
-        ctx.lineTo(prevX, paperBottom - toothH);
-      }
-
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      const drawDashedLine = (yPos: number) => {
+      const drawReceiptDivider = (yPos: number) => {
         ctx.save();
-        ctx.strokeStyle = '#C9D3B8';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = '#9CA3AF';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.moveTo(padX, yPos);
         ctx.lineTo(width - padX, yPos);
@@ -315,180 +339,179 @@ function OrderStatusContent() {
         ctx.restore();
       };
 
-      // Logo (use rendered BrandLogo img if available, otherwise draw emblem)
-      const logoCenterX = width / 2;
-      const logoTopY = 54;
+      const centerX = width / 2;
+
+      // Ambil gambar logo langsung dari elemen BrandLogo di halaman
       const renderedLogoImg = document.querySelector(
         '#receipt-brand-logo img'
       ) as HTMLImageElement | null;
 
-      if (
-        renderedLogoImg &&
-        renderedLogoImg.complete &&
-        renderedLogoImg.naturalWidth > 0
-      ) {
-        ctx.drawImage(renderedLogoImg, logoCenterX - 28, logoTopY, 56, 56);
-      } else {
-        ctx.fillStyle = '#3B3B1A';
-        ctx.beginPath();
-        ctx.arc(logoCenterX, logoTopY + 28, 28, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#E7EFC7';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(logoCenterX - 11, logoTopY + 20, 20, 15, 4);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(logoCenterX + 11, logoTopY + 27, 4, -Math.PI / 2, Math.PI / 2);
-        ctx.stroke();
+      let logoImage: HTMLImageElement | null = null;
+      if (renderedLogoImg?.src) {
+        logoImage = await new Promise<HTMLImageElement | null>((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(renderedLogoImg.complete ? renderedLogoImg : null);
+          img.src = renderedLogoImg.src;
+        });
       }
 
-      // Cafe Name & Address
-      let y = 136;
+      const logoSize = 48;
+      const logoTop = 26;
+      if (logoImage && logoImage.naturalWidth > 0) {
+        ctx.drawImage(logoImage, centerX - logoSize / 2, logoTop, logoSize, logoSize);
+      } else {
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.arc(centerX, logoTop + logoSize / 2, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CD', centerX, logoTop + 28);
+      }
+
+      // Header Nama Cafe & Lokasi
+      let y = 96;
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#3B3B1A';
-      ctx.font = '900 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText('COFFEE DAY.', logoCenterX, y);
+      ctx.fillStyle = '#111827';
+      ctx.font = '900 20px system-ui, -apple-system, sans-serif';
+      ctx.fillText('COFFEE DAY.', centerX, y);
 
-      y += 22;
-      ctx.fillStyle = '#6B6B47';
-      ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Jl. Sultan Hasanuddin No.9, Kec. Binjai Kota', logoCenterX, y);
+      y += 18;
+      ctx.fillStyle = '#4B5563';
+      ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Jl. Sultan Hasanuddin No.9, Kec. Binjai Kota', centerX, y);
 
-      y += 17;
-      ctx.fillText('Kota Binjai, Sumatera Utara 20741', logoCenterX, y);
+      y += 15;
+      ctx.fillText('Kota Binjai, Sumatera Utara 20741', centerX, y);
 
-      y += 22;
-      drawDashedLine(y);
+      y += 18;
+      drawReceiptDivider(y);
 
-      // Receipt Metadata
+      // Metadata Pesanan (Kode, Meja, Pemesan, Waktu, Pembayaran)
       const orderCode = `#${order.id.slice(0, 8).toUpperCase()}`;
-      const metaRows: [string, string][] = [
-        ['Kode Pesanan', orderCode],
-        ['Nomor Meja', `Meja #${order.table_number}`],
-        ['Nama Pemesan', order.customer_name],
-        ['Waktu', formatOrderTime(order.created_at)],
-        ['Pembayaran', order.payment_method],
+      const monoFont = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      const metaRows: [string, string, boolean][] = [
+        ['Kode Pesanan', orderCode, true],
+        ['Nomor Meja', `Meja #${order.table_number}`, true],
+        ['Nama Pemesan', order.customer_name, true],
+        ['Waktu', formatOrderTime(order.created_at), false],
+        ['Pembayaran', order.payment_method, true],
       ];
 
-      y += 24;
-      metaRows.forEach(([label, val]) => {
+      y += 20;
+      metaRows.forEach(([label, value, isBold]) => {
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#6B6B47';
-        ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#4B5563';
+        ctx.font = `500 11.5px ${monoFont}`;
         ctx.fillText(label, padX, y);
 
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#3B3B1A';
-        ctx.font =
-          label === 'Kode Pesanan'
-            ? 'bold 13px ui-monospace, SFMono-Regular, monospace'
-            : 'bold 13px system-ui, -apple-system, sans-serif';
-        ctx.fillText(val, width - padX, y);
-        y += 24;
+        ctx.fillStyle = '#111827';
+        ctx.font = `${isBold ? '700' : '500'} 11.5px ${monoFont}`;
+        ctx.fillText(value, width - padX, y);
+        y += 20;
       });
 
-      y += 4;
-      drawDashedLine(y);
+      y += 2;
+      drawReceiptDivider(y);
 
-      // Items Header
-      y += 22;
+      // Header Daftar Item
+      y += 19;
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#8A784E';
-      ctx.font = '800 11px system-ui, -apple-system, sans-serif';
-      ctx.fillText('RINCIAN PESANAN', padX, y);
+      ctx.fillStyle = '#374151';
+      ctx.font = `700 10.5px ${monoFont}`;
+      ctx.fillText('ITEM PESANAN', padX, y);
 
       ctx.textAlign = 'right';
       ctx.fillText('SUBTOTAL', width - padX, y);
 
-      y += 26;
-      order.items.forEach((item) => {
+      y += 22;
+      preparedItems.forEach((item) => {
+        // Nama item (mendukung multi-baris agar tidak terpotong)
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#3B3B1A';
-        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-        const displayName =
-          item.name.length > 30 ? `${item.name.slice(0, 29)}…` : item.name;
-        ctx.fillText(displayName, padX, y);
+        ctx.fillStyle = '#111827';
+        ctx.font = `700 12.5px ${monoFont}`;
+        item.lines.forEach((line, lineIdx) => {
+          ctx.fillText(line, padX, y + lineIdx * 17);
+        });
 
+        // Subtotal di kanan baris pertama item
         ctx.textAlign = 'right';
-        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        ctx.font = `700 12.5px ${monoFont}`;
         ctx.fillText(
           `Rp ${formatPrice(item.price * item.quantity)}`,
           width - padX,
           y
         );
 
-        y += 19;
+        // Baris qty x harga satuan
+        const qtyY = y + item.lines.length * 17;
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#6B6B47';
-        ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#4B5563';
+        ctx.font = `500 11px ${monoFont}`;
         ctx.fillText(
           `${item.quantity} x Rp ${formatPrice(item.price)}`,
           padX,
-          y
+          qtyY
         );
 
-        y += 33;
+        y += item.blockHeight;
       });
 
-      if (orderNote) {
+      if (noteLines.length > 0) {
+        y += 2;
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#8A784E';
-        ctx.font = 'italic 12px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`Catatan: ${orderNote.slice(0, 56)}`, padX, y);
-        y += 28;
+        ctx.fillStyle = '#374151';
+        ctx.font = `500 11px ${monoFont}`;
+        noteLines.forEach((line, idx) => {
+          ctx.fillText(line, padX, y + idx * 15);
+        });
+        y += noteLines.length * 15 + 10;
       }
 
-      drawDashedLine(y);
+      drawReceiptDivider(y);
 
-      // Total Section
+      // Ringkasan Total
       const totalQty = order.items.reduce((acc, it) => acc + it.quantity, 0);
-      y += 26;
+      y += 22;
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#6B6B47';
-      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#4B5563';
+      ctx.font = `500 11.5px ${monoFont}`;
       ctx.fillText(`Total Item (${totalQty} item)`, padX, y);
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#3B3B1A';
-      ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#111827';
+      ctx.font = `600 11.5px ${monoFont}`;
       ctx.fillText(`Rp ${formatPrice(order.total_price)}`, width - padX, y);
 
-      y += 30;
+      y += 26;
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#3B3B1A';
-      ctx.font = '900 17px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#111827';
+      ctx.font = '900 15px system-ui, -apple-system, sans-serif';
       ctx.fillText('TOTAL BAYAR', padX, y);
 
       ctx.textAlign = 'right';
-      ctx.font = '900 21px system-ui, -apple-system, sans-serif';
+      ctx.font = `900 17px ${monoFont}`;
       ctx.fillText(`Rp ${formatPrice(order.total_price)}`, width - padX, y);
 
-      y += 24;
-      drawDashedLine(y);
+      y += 20;
+      drawReceiptDivider(y);
 
-      // Barcode lines + Thank You Greeting
-      y += 22;
-      const barcodePattern = [3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 2, 1, 2, 3, 1, 2];
-      const totalBarW = barcodePattern.reduce((a, b) => a + b + 2, 0);
-      let barX = (width - totalBarW) / 2;
-      ctx.fillStyle = '#3B3B1A';
-      barcodePattern.forEach((w) => {
-        ctx.fillRect(barX, y, w, 24);
-        barX += w + 2;
-      });
-
-      y += 46;
+      // Sapaan Penutup (Tanpa Barcode)
+      y += 26;
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#3B3B1A';
-      ctx.font = '800 14px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Terima kasih, datang kembali!', logoCenterX, y);
+      ctx.fillStyle = '#111827';
+      ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Terima kasih, datang kembali!', centerX, y);
 
-      y += 18;
-      ctx.fillStyle = '#8A784E';
-      ctx.font = '500 11px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Simpan resi ini sebagai bukti pesanan Anda', logoCenterX, y);
+      y += 17;
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '500 10.5px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Simpan resi ini sebagai bukti pesanan Anda', centerX, y);
 
       const link = document.createElement('a');
       link.download = `Struk-CoffeeDay-${order.id.slice(0, 6).toUpperCase()}.png`;
@@ -686,7 +709,7 @@ function OrderStatusContent() {
           </div>
         </motion.section>
 
-        {/* Layout Struk Belanja (Thermal Receipt) */}
+        {/* Layout Struk Belanja (Thermal Receipt tanpa Barcode) */}
         <motion.section
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -816,31 +839,14 @@ function OrderStatusContent() {
 
             <div className="border-t border-dashed border-[#3B3B1A]/20" />
 
-            {/* Barcode Struk & Sapaan Penutup */}
-            <div className="pt-1 flex flex-col items-center text-center space-y-2">
-              <div
-                aria-hidden="true"
-                className="flex items-center justify-center gap-[2px] h-6 opacity-80"
-              >
-                {[3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 2, 1, 2, 3, 1, 2].map(
-                  (w, idx) => (
-                    <span
-                      key={idx}
-                      style={{ width: `${w}px` }}
-                      className="h-full bg-[#3B3B1A] rounded-[0.5px]"
-                    />
-                  )
-                )}
-              </div>
-
-              <div className="space-y-0.5">
-                <p className="font-black text-xs sm:text-sm text-[#3B3B1A] tracking-[-0.015em]">
-                  Terima kasih, datang kembali!
-                </p>
-                <p className="text-[10px] font-medium text-[#8A784E]">
-                  Simpan resi ini sebagai bukti pesanan kamu
-                </p>
-              </div>
+            {/* Sapaan Penutup */}
+            <div className="pt-0.5 flex flex-col items-center text-center space-y-0.5">
+              <p className="font-black text-xs sm:text-sm text-[#3B3B1A] tracking-[-0.015em]">
+                Terima kasih, datang kembali!
+              </p>
+              <p className="text-[10px] font-medium text-[#8A784E]">
+                Simpan resi ini sebagai bukti pesanan kamu
+              </p>
             </div>
           </div>
 
