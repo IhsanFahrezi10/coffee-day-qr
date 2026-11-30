@@ -197,9 +197,17 @@ function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
+function normalizeTableCode(raw: string): string {
+  const cleaned = raw.trim();
+  return /^\d+$/.test(cleaned) ? cleaned.padStart(2, '0') : cleaned;
+}
+
 function MenuPageContent() {
   const searchParams = useSearchParams();
   const { tableNumber, setTableNumber } = useCartStore();
+
+  const rawMejaParam = searchParams.get('meja') || searchParams.get('table');
+  const resolvedQrTable = rawMejaParam ? normalizeTableCode(rawMejaParam) : null;
 
   const [mounted, setMounted] = useState(false);
   const [menus, setMenus] = useState<MenuItem[]>([]);
@@ -208,7 +216,6 @@ function MenuPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [qrSplashVisible, setQrSplashVisible] = useState(true);
-  const [isQrAccess, setIsQrAccess] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [isDocked, setIsDocked] = useState(false);
 
@@ -223,21 +230,26 @@ function MenuPageContent() {
 
   useEffect(() => {
     setMounted(true);
-    const mejaParam = searchParams.get('meja') || searchParams.get('table');
-    const fromQr = Boolean(mejaParam);
-    setIsQrAccess(fromQr);
-
-    if (mejaParam) {
-      setTableNumber(mejaParam.padStart(2, '0'));
+    if (resolvedQrTable) {
+      setTableNumber(resolvedQrTable);
     }
+  }, [resolvedQrTable, setTableNumber]);
 
-    const splashDuration = fromQr ? 1150 : 650;
+  // Sinkron ulang kalau Zustand persist baru selesai rehydrate dari localStorage
+  useEffect(() => {
+    if (mounted && resolvedQrTable && tableNumber !== resolvedQrTable) {
+      setTableNumber(resolvedQrTable);
+    }
+  }, [mounted, resolvedQrTable, tableNumber, setTableNumber]);
+
+  useEffect(() => {
+    const splashDuration = resolvedQrTable ? 1150 : 650;
     const timer = setTimeout(() => {
       setQrSplashVisible(false);
     }, splashDuration);
 
     return () => clearTimeout(timer);
-  }, [searchParams, setTableNumber]);
+  }, [resolvedQrTable]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -273,7 +285,7 @@ function MenuPageContent() {
       ? FOOD_SUBCATEGORIES
       : [];
 
-  const displayTable = mounted ? tableNumber : '01';
+  const displayTable = resolvedQrTable || (mounted ? tableNumber : '01');
   const currentSlide = HERO_SLIDES[slideIndex];
   const slideImageSrc = getHeroSlideImage(
     currentSlide.title,
@@ -344,7 +356,7 @@ function MenuPageContent() {
                   Coffee Day<span className="text-[#AEC8A4]">.</span>
                 </h2>
                 <p className="text-xs text-[#E7EFC7]/85 mt-0.5 font-medium">
-                  {isQrAccess
+                  {resolvedQrTable
                     ? `QR Meja #${displayTable} terdeteksi • Menyiapkan menu...`
                     : 'Menyiapkan daftar menu...'}
                 </p>

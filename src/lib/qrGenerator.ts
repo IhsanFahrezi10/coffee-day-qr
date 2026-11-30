@@ -1,4 +1,4 @@
-// Self-contained QR Code matrix generator (Byte mode, ECC Level H - 30% recovery)
+// ISO/IEC 18004 QR Code matrix generator (Byte mode, ECC Level H - 30% recovery)
 
 const GF_EXP = new Uint8Array(512);
 const GF_LOG = new Uint8Array(256);
@@ -114,11 +114,61 @@ function getVersionBits(version: number): number {
   return (version << 12) | rem;
 }
 
+function placeFormatBits(grid: boolean[][], mask: number): void {
+  const size = grid.length;
+  const fmt = getFormatBits(mask);
+
+  // Top-left finder format info: bit 14 (MSB) at (8,0) -> bit 0 (LSB) at (0,8)
+  const topLeftCoords: [number, number][] = [
+    [8, 0],
+    [8, 1],
+    [8, 2],
+    [8, 3],
+    [8, 4],
+    [8, 5],
+    [8, 7],
+    [8, 8],
+    [7, 8],
+    [5, 8],
+    [4, 8],
+    [3, 8],
+    [2, 8],
+    [1, 8],
+    [0, 8],
+  ];
+
+  // Second copy: bits 14..8 at bottom-left (size-1..size-7, 8), bits 7..0 at top-right (8, size-8..size-1)
+  const secondCopyCoords: [number, number][] = [
+    [size - 1, 8],
+    [size - 2, 8],
+    [size - 3, 8],
+    [size - 4, 8],
+    [size - 5, 8],
+    [size - 6, 8],
+    [size - 7, 8],
+    [8, size - 8],
+    [8, size - 7],
+    [8, size - 6],
+    [8, size - 5],
+    [8, size - 4],
+    [8, size - 3],
+    [8, size - 2],
+    [8, size - 1],
+  ];
+
+  for (let idx = 0; idx < 15; idx++) {
+    const bit = ((fmt >> (14 - idx)) & 1) === 1;
+    const [r1, c1] = topLeftCoords[idx];
+    const [r2, c2] = secondCopyCoords[idx];
+    grid[r1][c1] = bit;
+    grid[r2][c2] = bit;
+  }
+}
+
 function computePenalty(grid: boolean[][]): number {
   const n = grid.length;
   let penalty = 0;
 
-  // N1: 5+ consecutive same-color modules in row/col
   for (let r = 0; r < n; r++) {
     let runColor = grid[r][0];
     let runLen = 1;
@@ -149,7 +199,6 @@ function computePenalty(grid: boolean[][]): number {
     if (runLen >= 5) penalty += 3 + (runLen - 5);
   }
 
-  // N2: 2x2 blocks of same color
   for (let r = 0; r < n - 1; r++) {
     for (let c = 0; c < n - 1; c++) {
       const v = grid[r][c];
@@ -163,7 +212,6 @@ function computePenalty(grid: boolean[][]): number {
     }
   }
 
-  // N4: dark module balance
   let darkCount = 0;
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
@@ -190,7 +238,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     0
   );
 
-  // Build bit buffer (Byte mode)
   const bits: number[] = [];
   const pushBits = (val: number, len: number) => {
     for (let i = len - 1; i >= 0; i--) {
@@ -227,7 +274,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     padToggle ^= 1;
   }
 
-  // Split into blocks & compute Reed-Solomon EC codewords
   const dataBlocks: Uint8Array[] = [];
   const ecBlocks: Uint8Array[] = [];
   let offset = 0;
@@ -242,7 +288,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Interleave codewords
   const interleaved: number[] = [];
   const maxDataLen = Math.max(...dataBlocks.map((b) => b.length));
   for (let i = 0; i < maxDataLen; i++) {
@@ -272,7 +317,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   };
 
-  // Finder patterns + separators
   const drawFinder = (top: number, left: number) => {
     for (let dr = -1; dr <= 7; dr++) {
       for (let dc = -1; dc <= 7; dc++) {
@@ -292,7 +336,6 @@ export function generateQrMatrix(text: string): boolean[][] {
   drawFinder(0, size - 7);
   drawFinder(size - 7, 0);
 
-  // Alignment patterns
   const centers = ALIGNMENT_CENTERS[version];
   for (const cy of centers) {
     for (const cx of centers) {
@@ -313,17 +356,14 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Timing patterns
   for (let i = 8; i < size - 8; i++) {
     const dark = i % 2 === 0;
     if (!isFunction[6][i]) setFunctionModule(6, i, dark);
     if (!isFunction[i][6]) setFunctionModule(i, 6, dark);
   }
 
-  // Dark module
   setFunctionModule(size - 8, 8, true);
 
-  // Reserve Format info cells
   for (let i = 0; i <= 8; i++) {
     if (i !== 6) {
       isFunction[8][i] = true;
@@ -337,7 +377,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     isFunction[size - 1 - i][8] = true;
   }
 
-  // Reserve & write Version info (versions >= 7)
   if (version >= 7) {
     const vBits = getVersionBits(version);
     for (let i = 0; i < 18; i++) {
@@ -349,7 +388,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Place data bits in zig-zag order
   const allBits: boolean[] = [];
   for (const cw of interleaved) {
     for (let b = 7; b >= 0; b--) {
@@ -374,8 +412,6 @@ export function generateQrMatrix(text: string): boolean[][] {
     upward = !upward;
   }
 
-  // Evaluate 8 masks & pick lowest penalty
-  let bestMask = 0;
   let bestScore = Infinity;
   let bestGrid = baseModules;
 
@@ -414,33 +450,14 @@ export function generateQrMatrix(text: string): boolean[][] {
       })
     );
 
-    const fmt = getFormatBits(mask);
-    for (let i = 0; i <= 5; i++) {
-      const bit = ((fmt >> i) & 1) === 1;
-      candidate[8][i] = bit;
-      candidate[size - 1 - i][8] = bit;
-    }
-    candidate[8][7] = ((fmt >> 6) & 1) === 1;
-    candidate[8][8] = ((fmt >> 7) & 1) === 1;
-    candidate[7][8] = ((fmt >> 8) & 1) === 1;
-
-    for (let i = 9; i < 15; i++) {
-      const bit = ((fmt >> i) & 1) === 1;
-      candidate[14 - i][8] = bit;
-    }
-    for (let i = 6; i < 15; i++) {
-      const bit = ((fmt >> i) & 1) === 1;
-      candidate[8][size - 15 + i] = bit;
-    }
+    placeFormatBits(candidate, mask);
 
     const score = computePenalty(candidate);
     if (score < bestScore) {
       bestScore = score;
-      bestMask = mask;
       bestGrid = candidate;
     }
   }
 
-  void bestMask;
   return bestGrid;
 }
