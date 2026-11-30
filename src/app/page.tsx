@@ -5,13 +5,10 @@ import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
-  Sparkles,
   Coffee,
   Flame,
   Utensils,
   CupSoda,
-  Award,
-  Percent,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { MenuItem } from '@/types';
@@ -19,38 +16,43 @@ import { useCartStore } from '@/store/useCartStore';
 import MenuCard from '@/components/menu/MenuCard';
 import CartDrawer from '@/components/menu/CartDrawer';
 
+// Ganti URL `image` di bawah dengan foto makanan/minuman kamu sendiri
 const HERO_SLIDES = [
   {
     id: 'motto',
-    badge: 'COFFEE DAY MOTTO',
+    badge: 'COFFEE DAY',
     title: 'Freshly brewed, served straight to your table.',
-    desc: 'Setiap cangkir diracik hangat dengan biji pilihan untuk menemani harimu.',
-    icon: Coffee,
-    gradient: 'from-[#3B3B1A] via-[#4C4B24] to-[#8A784E]',
+    desc: 'Biji kopi pilihan diseduh hangat untuk menemani obrolanmu.',
+    image:
+      'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80',
+    gradient: 'from-[#3B3B1A] via-[#484720] to-[#6B5E3C]',
   },
   {
     id: 'signature',
-    badge: 'SIGNATURE FAVORITE',
-    title: 'Signature Beef Burger & Truffle Pasta',
-    desc: 'Menu andalan chef Coffee Day dengan cita rasa gurih dan autentik.',
-    icon: Award,
-    gradient: 'from-[#3B3B1A] to-[#6E5F3D]',
+    badge: 'SIGNATURE',
+    title: 'Wagyu Smash Burger & Crispy Fries',
+    desc: 'Menu favorit dapur Coffee Day dengan saus smoky racikan sendiri.',
+    image:
+      'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
+    gradient: 'from-[#3B3B1A] to-[#736340]',
   },
   {
     id: 'promo',
-    badge: 'PROMO HARI INI',
-    title: 'Hemat 20% Semua Varian Iced Latte!',
-    desc: 'Nikmati kesegaran Iced Caramel Macchiato langsung dari mejamu.',
-    icon: Percent,
-    gradient: 'from-[#4A4922] to-[#8A784E]',
+    badge: 'DISKON 20%',
+    title: 'Caramel Oat Macchiato Dingin',
+    desc: 'Potongan spesial hari ini untuk semua pemesanan langsung dari meja.',
+    image:
+      'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80',
+    gradient: 'from-[#44431E] to-[#8A784E]',
   },
   {
     id: 'new',
     badge: 'MENU BARU',
-    title: 'Cobain Matcha Oat Latte Terbaru Kami',
-    desc: 'Perpaduan bubuk matcha Jepang premium dan susu oat yang creamy.',
-    icon: Sparkles,
-    gradient: 'from-[#3B3B1A] via-[#596846] to-[#8A784E]',
+    title: 'Uji Matcha Cream Latte',
+    desc: 'Matcha ceremonial Jepang dipadu susu segar dan foam lembut.',
+    image:
+      'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=600&q=80',
+    gradient: 'from-[#3B3B1A] via-[#536141] to-[#8A784E]',
   },
 ];
 
@@ -127,7 +129,6 @@ function MenuPageContent() {
 
   const displayTable = mounted ? tableNumber : '01';
   const currentSlide = HERO_SLIDES[slideIndex];
-  const SlideIcon = currentSlide.icon;
 
   const filteredMenus = menus.filter((menu) => {
     const matchCategory =
@@ -177,65 +178,70 @@ function MenuPageContent() {
         </div>
       </header>
 
-      {/* Top Section: Auto-Sliding Banner, Search & Circular Categories */}
+      {/* Top Section: Wider Sliding Banner + Photo, Search & Circular Categories */}
       <div className="max-w-3xl w-full mx-auto px-3.5 sm:px-4 pt-2 pb-4 space-y-3.5">
-        {/* Sliding Card (Auto-ganti tiap 3 detik) */}
+        {/* Wider Sliding Card dengan Foto Makanan (Auto-ganti tiap 3 detik) */}
         <section
-          className={`bg-gradient-to-r ${currentSlide.gradient} rounded-2xl p-4 text-[#E7EFC7] shadow-sm shadow-[#3B3B1A]/15 relative overflow-hidden transition-colors duration-500`}
+          className={`bg-gradient-to-r ${currentSlide.gradient} rounded-3xl p-4 sm:p-5 text-[#E7EFC7] shadow-md shadow-[#3B3B1A]/15 relative overflow-hidden transition-colors duration-500`}
         >
-          <div className="min-h-[68px] sm:min-h-[72px] flex items-center justify-between gap-3 relative z-10">
+          <div className="min-h-[124px] sm:min-h-[144px] flex items-center justify-between gap-3.5 sm:gap-5 relative z-10">
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentSlide.id}
-                initial={{ opacity: 0, x: 18 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -18 }}
-                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                className="flex-1 min-w-0"
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 min-w-0 flex flex-col justify-between h-full"
               >
-                <span className="inline-block bg-[#E7EFC7]/15 text-[#E7EFC7] text-[9px] font-extrabold tracking-wider px-2 py-0.5 rounded-full mb-1">
-                  {currentSlide.badge}
-                </span>
-                <h2 className="font-extrabold text-xs sm:text-sm text-white tracking-tight line-clamp-1">
-                  {currentSlide.title}
-                </h2>
-                <p className="text-[11px] text-[#E7EFC7]/85 line-clamp-1 mt-0.5">
-                  {currentSlide.desc}
-                </p>
+                <div>
+                  <span className="inline-block bg-[#E7EFC7]/15 text-[#E7EFC7] text-[9px] sm:text-[10px] font-extrabold tracking-wider px-2.5 py-0.5 rounded-full mb-2">
+                    {currentSlide.badge}
+                  </span>
+                  <h2 className="font-extrabold text-sm sm:text-lg text-white tracking-tight leading-snug line-clamp-2">
+                    {currentSlide.title}
+                  </h2>
+                  <p className="text-[11px] sm:text-xs text-[#E7EFC7]/85 line-clamp-2 mt-1 leading-relaxed">
+                    {currentSlide.desc}
+                  </p>
+                </div>
+
+                {/* Slide Dots Indicator */}
+                <div className="flex items-center gap-1.5 mt-3">
+                  {HERO_SLIDES.map((slide, idx) => (
+                    <button
+                      key={slide.id}
+                      onClick={() => setSlideIndex(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        idx === slideIndex
+                          ? 'w-5 bg-[#E7EFC7]'
+                          : 'w-1.5 bg-[#E7EFC7]/35 hover:bg-[#E7EFC7]/60'
+                      }`}
+                    />
+                  ))}
+                </div>
               </motion.div>
             </AnimatePresence>
 
+            {/* Foto Makanan/Minuman Promo */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={`icon-${currentSlide.id}`}
-                initial={{ scale: 0.7, opacity: 0, rotate: -12 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.7, opacity: 0, rotate: 12 }}
-                transition={{ duration: 0.28 }}
-                className="w-11 h-11 rounded-2xl bg-[#E7EFC7]/15 flex items-center justify-center text-[#E7EFC7] shrink-0"
+                key={`img-${currentSlide.id}`}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden bg-[#3B3B1A]/40 shrink-0 shadow-lg shadow-black/20"
               >
-                <SlideIcon className="w-5 h-5" />
+                <img
+                  src={currentSlide.image}
+                  alt={currentSlide.title}
+                  className="w-full h-full object-cover"
+                />
               </motion.div>
             </AnimatePresence>
           </div>
-
-          {/* Slide Dots Indicator */}
-          <div className="flex items-center gap-1.5 mt-2.5 relative z-10">
-            {HERO_SLIDES.map((slide, idx) => (
-              <button
-                key={slide.id}
-                onClick={() => setSlideIndex(idx)}
-                aria-label={`Slide ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === slideIndex
-                    ? 'w-5 bg-[#E7EFC7]'
-                    : 'w-1.5 bg-[#E7EFC7]/35 hover:bg-[#E7EFC7]/60'
-                }`}
-              />
-            ))}
-          </div>
-
-          <div className="absolute -right-6 -bottom-8 w-28 h-28 bg-[#AEC8A4]/15 rounded-full pointer-events-none" />
         </section>
 
         {/* Search Input */}
@@ -293,7 +299,7 @@ function MenuPageContent() {
         </div>
       </div>
 
-      {/* Section Card Menu dengan Background Hijau Gelap (#3B3B1A) & Tanpa Stroke */}
+      {/* Section Card Menu Hijau Gelap (#3B3B1A) */}
       <section className="max-w-3xl w-full mx-auto flex-1 bg-[#3B3B1A] rounded-t-[28px] sm:rounded-t-[32px] px-3.5 sm:px-5 pt-4 pb-28">
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
