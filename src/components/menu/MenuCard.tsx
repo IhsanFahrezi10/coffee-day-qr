@@ -48,7 +48,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
             alt={menu.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           />
-          <span className="absolute top-2 left-2 bg-[#E7EFC7]/95 backdrop-blur-xs text-[#3B3B1A] text-[9px] font-bold px-2 py-0.5 rounded-full">
+          <span className="absolute top-2 left-2 bg-[#E7EFC7]/95 backdrop-blur-xs text-[#3B3B1A] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
             {menu.category}
           </span>
 
@@ -59,7 +59,7 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                className="absolute top-2 right-2 bg-[#3B3B1A] text-[#E7EFC7] text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow-sm tabular-nums"
+                className="absolute top-2 right-2 bg-[#3B3B1A] text-[#E7EFC7] text-[11px] font-extrabold w-5.5 h-5.5 rounded-full flex items-center justify-center shadow-sm tabular-nums"
               >
                 {quantity}
               </motion.span>
@@ -67,20 +67,20 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
           </AnimatePresence>
         </div>
 
-        {/* Nama & Deskripsi */}
-        <div className="mt-2.5 px-0.5">
-          <h3 className="font-bold text-[#3B3B1A] text-[13px] leading-snug tracking-tight line-clamp-1">
+        {/* Judul & Deskripsi */}
+        <div className="mt-2.5 px-1">
+          <h3 className="font-bold text-[#3B3B1A] text-sm leading-snug tracking-tight line-clamp-1">
             {menu.name}
           </h3>
-          <p className="text-[11px] text-[#3B3B1A]/60 line-clamp-1 mt-0.5">
+          <p className="text-xs text-[#3B3B1A]/60 line-clamp-1 mt-0.5">
             {menu.description}
           </p>
         </div>
       </div>
 
       {/* Harga Full-Width + Tombol Terpisah di Bawahnya */}
-      <div className="mt-2.5 pt-2 border-t border-[#F6F9EC] px-0.5 space-y-2">
-        <p className="font-extrabold text-[#3B3B1A] text-sm tabular-nums tracking-tight">
+      <div className="mt-3 pt-2 border-t border-[#F6F9EC] px-1 space-y-2">
+        <p className="font-extrabold text-[#3B3B1A] text-[15px] tabular-nums tracking-tight">
           Rp {formatPrice(menu.price)}
         </p>
 
@@ -88,34 +88,34 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
           {quantity === 0 ? (
             <motion.button
               key="add-btn"
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              whileTap={{ scale: 0.94 }}
-              transition={{ duration: 0.16 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ duration: 0.15 }}
               onClick={() => addItem(menu)}
               aria-label={`Tambah ${menu.name} ke keranjang`}
-              className="w-full h-8 bg-[#E7EFC7] hover:bg-[#3B3B1A] text-[#3B3B1A] hover:text-[#E7EFC7] font-bold text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
+              className="w-full h-9 bg-[#E7EFC7] hover:bg-[#3B3B1A] text-[#3B3B1A] hover:text-[#E7EFC7] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <Plus className="w-4 h-4" strokeWidth={2} />
               <span>Tambah</span>
             </motion.button>
           ) : (
             <motion.div
               key="stepper-btn"
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.16 }}
-              className="w-full h-8 bg-[#3B3B1A] text-[#E7EFC7] px-1.5 rounded-xl flex items-center justify-between"
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.15 }}
+              className="w-full h-9 bg-[#3B3B1A] text-[#E7EFC7] px-2 rounded-xl flex items-center justify-between"
             >
               <motion.button
-                whileTap={{ scale: 0.82 }}
+                whileTap={{ scale: 0.85 }}
                 onClick={() => decreaseItem(menu.id)}
                 aria-label="Kurangi jumlah"
-                className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/15 cursor-pointer"
+                className="w-6.5 h-6.5 flex items-center justify-center rounded-lg hover:bg-white/15 cursor-pointer"
               >
-                <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <Minus className="w-3.5 h-3.5" strokeWidth={2.2} />
               </motion.button>
               <motion.span
                 key={quantity}
@@ -127,12 +127,12 @@ export default function MenuCard({ menu, index = 0 }: MenuCardProps) {
                 {quantity}
               </motion.span>
               <motion.button
-                whileTap={{ scale: 0.82 }}
+                whileTap={{ scale: 0.85 }}
                 onClick={() => addItem(menu)}
                 aria-label="Tambah jumlah"
-                className="w-6 h-6 flex items-center justify-center rounded-lg bg-[#8A784E] hover:bg-[#AEC8A4] hover:text-[#3B3B1A] text-white transition-colors cursor-pointer"
+                className="w-6.5 h-6.5 flex items-center justify-center rounded-lg bg-[#8A784E] hover:bg-[#AEC8A4] hover:text-[#3B3B1A] text-white transition-colors cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
               </motion.button>
             </motion.div>
           )}

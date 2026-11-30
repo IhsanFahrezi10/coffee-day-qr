@@ -20,7 +20,7 @@ function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -37,13 +37,13 @@ function CafeTableIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 function OrderTrackingSkeleton() {
   return (
-    <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
-      <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] p-4 space-y-3.5">
+    <main className="min-h-[100dvh] bg-[#F6F9EC] p-4">
+      <div className="max-w-lg mx-auto space-y-3.5">
         <div className="h-12 bg-white rounded-2xl animate-pulse" />
         <div className="h-24 bg-white rounded-3xl animate-pulse" />
         <div className="h-56 bg-white rounded-3xl animate-pulse" />
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -103,47 +103,38 @@ function OrderTrackingContent() {
 
   if (!order) {
     return (
-      <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
-        <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 text-center w-full">
-            <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
-            <button
-              onClick={() => router.push('/')}
-              className="mt-4 bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
-            >
-              Kembali ke Menu
-            </button>
-          </div>
-        </main>
-      </div>
+      <main className="min-h-[100dvh] bg-[#F6F9EC] flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl p-6 text-center max-w-sm w-full">
+          <p className="font-bold text-[#3B3B1A] text-sm">Pesanan tidak ditemukan</p>
+          <button
+            onClick={() => router.push('/')}
+            className="mt-4 bg-[#3B3B1A] text-[#E7EFC7] text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+          >
+            Kembali ke Menu
+          </button>
+        </div>
+      </main>
     );
   }
 
   const shortOrderId = `#${order.id.slice(0, 6).toUpperCase()}`;
 
   return (
-    <div className="min-h-[100dvh] bg-[#E5ECD2] sm:py-5 sm:px-4 flex justify-center">
-      <main className="w-full max-w-[430px] min-h-[100dvh] sm:min-h-[852px] bg-[#F6F9EC] sm:rounded-[46px] sm:border-[9px] sm:border-[#242410] sm:shadow-[0_24px_65px_-15px_rgba(59,59,26,0.35)] flex flex-col relative overflow-x-clip pb-10">
-        {/* Dynamic Island Accent (Desktop Preview) */}
-        <div className="hidden sm:flex justify-center pt-2.5 pb-0.5 bg-[#F6F9EC]">
-          <div className="w-26 h-6 bg-[#1C1C0D] rounded-full flex items-center justify-end px-2.5">
-            <span className="w-2 h-2 rounded-full bg-[#3B3B1A] ring-1 ring-[#8A784E]/40" />
-          </div>
-        </div>
-
+    <main className="min-h-[100dvh] bg-[#F6F9EC] pb-12">
+      <div className="max-w-lg mx-auto">
         <header className="sticky top-0 z-30 bg-[#F6F9EC]/85 backdrop-blur-xl px-4 py-3 flex items-center justify-between">
           <motion.button
             whileTap={{ scale: 0.94 }}
             onClick={() => router.push(`/?meja=${order.table_number}`)}
             className="flex items-center gap-1.5 text-xs font-bold text-[#3B3B1A] hover:text-[#8A784E] cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={2} />
             <span>Coffee Day.</span>
           </motion.button>
 
           <div
             title={`Nomor Meja ${order.table_number}`}
-            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3 py-1.5 rounded-full"
+            className="flex items-center gap-1.5 bg-[#E7EFC7] text-[#3B3B1A] px-3.5 py-1.5 rounded-full"
           >
             <CafeTableIcon className="w-4 h-4 text-[#8A784E]" />
             <span className="text-xs font-extrabold tabular-nums">
@@ -152,7 +143,7 @@ function OrderTrackingContent() {
           </div>
         </header>
 
-        <div className="p-4 space-y-3.5 flex-1">
+        <div className="p-4 space-y-3.5">
           {/* Progress Bar Minimalis */}
           <OrderProgressBar status={order.status} />
 
@@ -165,11 +156,11 @@ function OrderTrackingContent() {
           >
             <div className="flex items-center justify-between pb-3.5 border-b border-dashed border-[#AEC8A4]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-[14px] bg-[#E7EFC7] text-[#3B3B1A] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-4.5 h-4.5" strokeWidth={1.9} />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-[#3B3B1A]">
+                  <p className="text-xs sm:text-sm font-extrabold text-[#3B3B1A]">
                     {order.customer_name}
                   </p>
                   <p className="text-[11px] text-[#8A784E] font-medium">
@@ -186,7 +177,7 @@ function OrderTrackingContent() {
               {order.items.map((item, idx) => (
                 <div
                   key={`${item.id}-${idx}`}
-                  className="flex items-center justify-between text-xs"
+                  className="flex items-center justify-between text-xs sm:text-sm"
                 >
                   <div className="min-w-0 pr-3">
                     <span className="font-extrabold text-[#8A784E] mr-2 tabular-nums">
@@ -207,20 +198,20 @@ function OrderTrackingContent() {
               <span className="text-xs font-semibold text-[#8A784E]">
                 Total Pembayaran
               </span>
-              <span className="text-base font-extrabold text-[#3B3B1A] tabular-nums">
+              <span className="text-base sm:text-lg font-extrabold text-[#3B3B1A] tabular-nums">
                 Rp {formatPrice(order.total_price)}
               </span>
             </div>
           </motion.section>
 
           {/* Tombol Cetak Resi PDF & Pesan Lagi */}
-          <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <div className="grid grid-cols-2 gap-3 pt-1">
             <motion.button
               whileTap={{ scale: 0.96 }}
               onClick={() => downloadReceiptPdf(order)}
               className="bg-[#3B3B1A] hover:bg-[#2B2B12] text-[#E7EFC7] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
-              <FileDown className="w-4 h-4" />
+              <FileDown className="w-4 h-4" strokeWidth={1.9} />
               <span>Cetak Resi (PDF)</span>
             </motion.button>
 
@@ -229,13 +220,13 @@ function OrderTrackingContent() {
               onClick={() => router.push(`/?meja=${order.table_number}`)}
               className="bg-white hover:bg-[#E7EFC7] text-[#3B3B1A] font-bold text-xs py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              <Coffee className="w-4 h-4 text-[#8A784E]" />
+              <Coffee className="w-4 h-4 text-[#8A784E]" strokeWidth={1.9} />
               <span>Pesan Lagi</span>
             </motion.button>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
