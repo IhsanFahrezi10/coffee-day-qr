@@ -21,6 +21,24 @@ import { Order, OrderStatus } from '@/types';
 import BrandLogo from '@/components/ui/BrandLogo';
 import { generateQrMatrix } from '@/lib/qrGenerator';
 
+const DEFAULT_PRODUCTION_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
+  'https://coffee-day-qr.vercel.app';
+
+function resolvePublicBaseUrl(origin?: string): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.trim().replace(/\/+$/, '');
+  }
+  if (!origin) return DEFAULT_PRODUCTION_URL;
+
+  const isVercelPreview =
+    origin.includes('-git-') ||
+    origin.includes('-projects.vercel.app') ||
+    origin.includes('localhost');
+
+  return isVercelPreview ? DEFAULT_PRODUCTION_URL : origin.replace(/\/+$/, '');
+}
+
 function IconCheckStep({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   return (
     <svg
@@ -137,7 +155,6 @@ function TableQrPreview({ url, tableLabel }: { url: string; tableLabel: string }
         )}
       </svg>
 
-      {/* Logo Cafe di Tengah QR Code */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="w-[22%] h-[22%] min-w-[32px] min-h-[32px] rounded-xl bg-white p-1.5 shadow-sm ring-2 ring-[#E7EFC7] flex items-center justify-center">
           <BrandLogo className="w-full h-full object-contain" />
@@ -155,7 +172,7 @@ export default function CashierDashboardPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const [baseUrl, setBaseUrl] = useState('https://coffee-day-qr.vercel.app');
+  const [baseUrl, setBaseUrl] = useState(DEFAULT_PRODUCTION_URL);
   const [tableCount, setTableCount] = useState(12);
   const [customTableInput, setCustomTableInput] = useState('');
   const [extraTables, setExtraTables] = useState<string[]>([]);
@@ -176,7 +193,7 @@ export default function CashierDashboardPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location?.origin) {
-      setBaseUrl(window.location.origin);
+      setBaseUrl(resolvePublicBaseUrl(window.location.origin));
     }
     fetchOrders();
 
@@ -251,7 +268,14 @@ export default function CashierDashboardPage() {
     return merged;
   }, [tableCount, extraTables]);
 
-  const cleanBaseUrl = baseUrl.replace(/\/+$/, '');
+  const trimmedBase = baseUrl.trim().replace(/\/+$/, '') || DEFAULT_PRODUCTION_URL;
+  const cleanBaseUrl = /^https?:\/\//i.test(trimmedBase)
+    ? trimmedBase
+    : `https://${trimmedBase}`;
+
+  const isPreviewDomain =
+    cleanBaseUrl.includes('-git-') ||
+    cleanBaseUrl.includes('-projects.vercel.app');
 
   const handleAddCustomTable = (e: React.FormEvent) => {
     e.preventDefault();
@@ -767,7 +791,7 @@ export default function CashierDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div className="sm:col-span-8">
                   <label className="text-[10px] font-extrabold uppercase tracking-wider text-[#3B3B1A]/60 block mb-1">
-                    Domain / URL Aplikasi
+                    Domain Production Aplikasi
                   </label>
                   <input
                     type="text"
@@ -776,6 +800,20 @@ export default function CashierDashboardPage() {
                     placeholder="https://coffee-day-qr.vercel.app"
                     className="w-full h-10 px-3.5 bg-[#F6F9EC] rounded-xl text-xs font-mono font-semibold text-[#3B3B1A] focus:outline-none focus:ring-2 focus:ring-[#8A784E]/40"
                   />
+                  {isPreviewDomain && (
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg">
+                      <span>
+                        URL preview Vercel butuh login. Pakai domain production biar langsung kebuka.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setBaseUrl(DEFAULT_PRODUCTION_URL)}
+                        className="underline font-extrabold shrink-0 cursor-pointer"
+                      >
+                        Pakai Production
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <form
